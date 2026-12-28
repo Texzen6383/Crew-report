@@ -152,11 +152,11 @@ function render(){
   '<section class="card"><h2>Jobs today <span class="mh" id="total"></span></h2><div id="jobs">'+
     S.jobs.map(jobHtml).join('')+
   '</div><button type="button" class="ghost add" id="addJob">+ Add another job</button></section>'+
-  '<section class="card"><h2>Wrap-up</h2>'+
+  (isMaint()?'':'<section class="card"><h2>Wrap-up</h2>'+
     '<label for="equipment">Equipment / rentals used <span class="hint">(optional)</span></label><input id="equipment" value="'+esc(S.equipment)+'" placeholder="e.g. Skid steer, rented dump trailer">'+
     '<label for="issues">Issues, damage or injuries <span class="hint">(optional)</span></label><textarea id="issues">'+esc(S.issues)+'</textarea>'+
     '<label for="tomorrow">Needs for tomorrow <span class="hint">(optional)</span></label><textarea id="tomorrow" placeholder="e.g. 2 more yards of mulch">'+esc(S.tomorrow)+'</textarea>'+
-  '</section>';
+  '</section>');
   $('app').innerHTML=html;
   totals();
 }
@@ -282,7 +282,7 @@ $('send').addEventListener('click',function(){
       }
       return{client:j.client==='__other'?j.other.trim():j.client,start:j.start,end:j.end,brk:j.brk,crew:j.crew,
         work:(work.length>3?[work[0],work[1],work.slice(2).join('; ')]:work),materials:mats,notes:j.notes}})};
-  if(r.crewType==='Maintenance')r.trailer='';
+  if(r.crewType==='Maintenance'){r.trailer='';r.equipment='';r.issues='';r.tomorrow='';}
   call('POST',{action:'submit',report:r})
     .then(function(res){
       sending=false;$('send').textContent='Submit report';
