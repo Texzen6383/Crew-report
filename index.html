@@ -89,6 +89,10 @@ function call(method,payload){
     .then(function(res){if(!res||!res.ok)throw new Error(res&&res.error?res.error:'no answer');return res.data});
 }
 var KEY='crewReportDraft.v2';
+// Maintenance-only settings
+var MAINT_TRUCKS=['Ram 1500 - 2026','Ram 1500 - 2019','Chevy 1500','Frontier','Tundra'];
+function isMaint(){return S&&S.crewType==='Maintenance'}
+function clean(t){return String(t||'').replace(/[;,]+/g,' /').replace(/\s+/g,' ').trim()}
 var FIXED='';            // 'Landscape' or 'Maintenance' when the link has ?crew=
 var L=null;              // lists from the sheet
 var S=null;              // form state
@@ -97,7 +101,7 @@ var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){r
 var short=function(n){return String(n).replace(/^(LS|M)\s*-\s*/,'')};
 var store={get:function(k){try{return localStorage.getItem(k)}catch(e){return null}},set:function(k,v){try{localStorage.setItem(k,v)}catch(e){}},del:function(k){try{localStorage.removeItem(k)}catch(e){}}};
 function today(){var d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)}
-function blankJob(){return{client:'',other:'',start:'',end:'',brk:'0',crew:S?S.crew.slice():[],work:[],materials:[],notes:''}}
+function blankJob(){return{client:'',other:'',start:'',end:'',brk:'0',crew:S?S.crew.slice():[],work:[],materials:[],notes:'',mulch:'',debris:'',addmat:''}}
 function fresh(keep){
   return{date:today(),crewType:keep?keep.crewType:'Landscape',driver:keep?keep.driver:'',crew:keep?keep.crew.slice():[],truck:keep?keep.truck:'',trailer:keep?keep.trailer:'',jobs:[],equipment:'',issues:'',tomorrow:''};
 }
@@ -138,10 +142,12 @@ function render(){
     (S.crew.length>=5?'<p class="hint" style="margin:6px 0">5 crew added (the most allowed). Tap a name to remove it.</p>':
       '<select id="addcrew">'+opts(dayCrew.filter(function(n){return n!==S.driver&&S.crew.indexOf(n)<0}),'',S.crew.length?'Add another crew member…':'Add a crew member…')+'</select>')+
     (S.crew.length?'<div class="chips" id="daycrew" style="margin-top:10px">'+S.crew.map(function(n){return '<button type="button" data-c="'+esc(n)+'" aria-pressed="true" title="Remove">'+esc(short(n))+' &times;</button>'}).join('')+'</div>':'')+
-    '<div class="grid2" style="margin-top:14px">'+
-      '<div><label for="truck">Truck</label><select id="truck">'+opts(L.trucks,S.truck,'Pick truck')+'</select></div>'+
-      '<div><label for="trailer">Trailer</label><select id="trailer">'+opts(L.trailers,S.trailer,'Pick trailer')+'</select></div>'+
-    '</div>'+
+    (isMaint()?
+      '<label for="truck">Truck</label><select id="truck">'+opts(MAINT_TRUCKS,S.truck,'Pick truck')+'</select>':
+      '<div class="grid2" style="margin-top:14px">'+
+        '<div><label for="truck">Truck</label><select id="truck">'+opts(L.trucks,S.truck,'Pick truck')+'</select></div>'+
+        '<div><label for="trailer">Trailer</label><select id="trailer">'+opts(L.trailers,S.trailer,'Pick trailer')+'</select></div>'+
+      '</div>')+
   '</section>'+
   '<section class="card"><h2>Jobs today <span class="mh" id="total"></span></h2><div id="jobs">'+
     S.jobs.map(jobHtml).join('')+
@@ -177,8 +183,12 @@ function jobHtml(j,i){
     '<div class="chips" data-who="'+i+'">'+(who.length?chips(who,j.crew,'data-w'):'<span class="empty">Pick today’s crew above first.</span>')+'</div>'+
     '<span class="lbl">Work done <span class="hint">(tap all that apply)</span></span>'+
     '<div class="chips" data-work="'+i+'">'+chips(l.work,j.work,'data-k')+'</div>'+
-    '<span class="lbl">Materials / plants used <span class="hint">(up to 3)</span></span>'+mats+
-    (j.materials.length<3?'<button type="button" class="ghost small" data-addmat="'+i+'">+ Add material</button>':'')+
+    (isMaint()?
+      '<label for="mu'+i+'">Mulch <span class="hint">(number of bags)</span></label><input id="mu'+i+'" type="number" inputmode="numeric" min="0" step="1" data-f="mulch" value="'+esc(j.mulch)+'" placeholder="0">'+
+      '<label for="db'+i+'">Debris removed <span class="hint">(amount and type)</span></label><input id="db'+i+'" data-f="debris" value="'+esc(j.debris)+'" placeholder="e.g. 3 bags of leaves">'+
+      '<label for="am'+i+'">Additional materials <span class="hint">(optional)</span></label><input id="am'+i+'" data-f="addmat" value="'+esc(j.addmat)+'" placeholder="e.g. 2 flats of annuals, 1 bag fertilizer">':
+      '<span class="lbl">Materials / plants used <span class="hint">(up to 3)</span></span>'+mats+
+      (j.materials.length<3?'<button type="button" class="ghost small" data-addmat="'+i+'">+ Add material</button>':''))+
     '<label for="n'+i+'">Notes <span class="hint">(optional)</span></label><textarea id="n'+i+'" data-f="notes" placeholder="e.g. Set 30 ft of wall, backfilled">'+esc(j.notes)+'</textarea>'+
   '</div>';
 }
@@ -263,7 +273,16 @@ $('send').addEventListener('click',function(){
   if(!validate(true))return;
   sending=true;$('send').disabled=true;$('send').textContent='Saving…';
   var r={date:S.date,crewType:S.crewType,driver:S.driver,truck:S.truck,trailer:S.trailer,equipment:S.equipment,issues:S.issues,tomorrow:S.tomorrow,
-    jobs:S.jobs.map(function(j){return{client:j.client==='__other'?j.other.trim():j.client,start:j.start,end:j.end,brk:j.brk,crew:j.crew,work:(j.work.length>3?[j.work[0],j.work[1],j.work.slice(2).join('; ')]:j.work),materials:j.materials.filter(function(m){return String(m.item).trim()}),notes:j.notes}})};
+    jobs:S.jobs.map(function(j){
+      var work=j.work.slice(),mats=j.materials.filter(function(m){return String(m.item).trim()});
+      if(S.crewType==='Maintenance'){
+        if(clean(j.debris))work.push('Debris removed: '+clean(j.debris));
+        if(clean(j.addmat))work.push('Other materials: '+clean(j.addmat));
+        var bags=Number(j.mulch);mats=bags>0?[{item:'Mulch (bags)',qty:bags}]:[];
+      }
+      return{client:j.client==='__other'?j.other.trim():j.client,start:j.start,end:j.end,brk:j.brk,crew:j.crew,
+        work:(work.length>3?[work[0],work[1],work.slice(2).join('; ')]:work),materials:mats,notes:j.notes}})};
+  if(r.crewType==='Maintenance')r.trailer='';
   call('POST',{action:'submit',report:r})
     .then(function(res){
       sending=false;$('send').textContent='Submit report';
@@ -287,7 +306,7 @@ call('GET')
     S=d&&d.jobs?d:fresh();
     if(FIXED&&S.crewType!==FIXED){S.crewType=FIXED;S.driver='';S.crew=[];S.jobs.forEach(function(x){x.crew=[];x.work=[];x.client=''})}
     if(!S.jobs.length)S.jobs=[blankJob()];
-    S.jobs.forEach(function(j){j.crew=j.crew||[];j.work=j.work||[];j.materials=j.materials||[];j.other=j.other||'';j.notes=j.notes||''});
+    S.jobs.forEach(function(j){j.crew=j.crew||[];j.work=j.work||[];j.materials=j.materials||[];j.other=j.other||'';j.notes=j.notes||'';j.mulch=j.mulch||'';j.debris=j.debris||'';j.addmat=j.addmat||''});
     if(!S.date)S.date=today();
     // a new day: keep crew and truck, clear the rest
     if(S.date<today()&&!S.jobs.some(function(j){return j.client||j.start})){S.date=today()}
