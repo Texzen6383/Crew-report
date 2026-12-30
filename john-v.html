@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>John V Schedule</title>
+<meta property="og:title" content="John V Schedule">
+<meta property="og:site_name" content="Crew schedule">
+<style>body{margin:0;font:18px/1.5 system-ui,sans-serif;background:#eef1ec;color:#16201a}h1{margin:0;padding:22px 16px;background:#2e6a3a;color:#fff;font-size:32px}p{padding:0 16px}button{font:600 18px system-ui,sans-serif;min-height:48px;padding:0 18px;border:0;border-radius:10px;background:#e8772e;color:#1d0f04}</style>
+</head>
+<body><h1>John V Schedule</h1><p id="m">Getting your jobs…</p>
+<script>
+/* This page only gives the link a name. It opens landscape.html, so changes there show here too. */
+fetch('landscape.html',{cache:'no-cache'}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){
+  document.open();document.write(t.replace('<title>Landscape Schedule</title>',function(){return '<title>John V Schedule</title>'}));document.close();
+}).catch(function(){document.getElementById('m').innerHTML='Couldn’t load the schedule. Check your signal.<br><br><button onclick="location.reload()">Try again</button>'});
+</script>
+</body>
+</html>
