@@ -44,7 +44,9 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--orange);outline-off
 var API='https://script.google.com/macros/s/AKfycby5NDWarDzGNzrQLLgj7qQ_bnVxR_XiSXjORTbz8MaWZq0EGtX7RlWgU4aZRJ4tiukH4Q/exec';
 var $=function(id){return document.getElementById(id)};
 var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
-var code='';try{code=new URLSearchParams(location.search).get('c')||''}catch(e){}
+var code='',only='';try{var qs=new URLSearchParams(location.search);code=qs.get('c')||'';only=qs.get('d')||''}catch(e){}
+/* A link with &d=2027-01-04 on the end shows that one day and nothing else. */
+if(!/^\d{4}-\d\d-\d\d$/.test(only))only='';
 var KEY='landSchedule.'+code,shown='',last=0;
 function ymd(){var d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)}
 function saved(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
@@ -64,21 +66,23 @@ function job(j){
     '<dl>'+row('Work',j.work||'Not filled in yet. Ask the office.',1)+row('Crew',j.people)+row('Truck',j.truck)+'</dl>'+need('m','Materials and plants to bring',j.materials)+need('e','Tools and equipment to bring',j.equipment)+'</div>';
 }
 function show(d,note){
-  var t=ymd(),now=d.jobs.filter(function(j){return j.date===t}),next=d.jobs.filter(function(j){return j.date>t}).sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0}),h='',cur='';
+  var t=ymd(),jobs=only?d.jobs.filter(function(j){return j.date===only}):d.jobs,now=jobs.filter(function(j){return j.date===t}),next=jobs.filter(function(j){return j.date>t}).sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0}),h='',cur='';
   $('crew').textContent=d.crew;var own={'Brian A':'brian.html?','Billy H':'billy.html?','Dani G':'dani-jason.html?who=Dani%20G&','Jason S':'dani-jason.html?who=Jason%20S&','Jason':'dani-jason.html?who=Jason%20S&'}[d.crew];document.querySelector('a.report').href='https://texzen6383.github.io/Crew-report/'+(own||(d.kind==='maintenance'?'?crew=Maintenance&':'?crew=Landscape&driver='+encodeURIComponent(d.crew)+'&'))+'c='+encodeURIComponent(code);document.title=d.crew+' Schedule';
   /* With nothing on today, the page leads with the next day that has work. */
-  var lead=now.length||!next.length?t:next[0].date,tm=new Date();tm.setDate(tm.getDate()+1);
+  var lead=only?only:now.length||!next.length?t:next[0].date,tm=new Date();tm.setDate(tm.getDate()+1);
   var tom=new Date(tm-tm.getTimezoneOffset()*6e4).toISOString().slice(0,10);
   $('day').textContent=lead===t?'Today':lead===tom?'Tomorrow':when(lead).split(',')[0];$('sub').textContent=when(lead);
+  var wk=new Date();wk.setDate(wk.getDate()+6);var far=new Date(wk-wk.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+  var none=!only?'':only<t?'This day has passed. Ask the office for a new link.':only>far?'This list isn’t ready yet. Open the link again closer to the day.':'No stops on this day. Ask the office if that doesn’t look right.';
   /* Maintenance crews get a short numbered list for each day. */
   if(d.kind==='maintenance'){
-    var days=[],by={};d.jobs.forEach(function(j){if(j.date>=t){if(!by[j.date]){by[j.date]=[];days.push(j.date)}by[j.date].push(j)}});days.sort();
-    $('app').innerHTML=(note?'<div class="card note">'+esc(note)+'</div>':'')+(days.length?'':'<div class="card msg">No stops in the next 7 days.</div>')+days.map(function(k){return (k===lead?'':'<h2>'+esc(when(k))+'</h2>')+'<div class="card"><ol>'+by[k].map(function(j,i){
+    var days=[],by={};jobs.forEach(function(j){if(j.date>=t){if(!by[j.date]){by[j.date]=[];days.push(j.date)}by[j.date].push(j)}});days.sort();
+    $('app').innerHTML=(note?'<div class="card note">'+esc(note)+'</div>':'')+(days.length?'':'<div class="card msg">'+(none||'No stops in the next 7 days.')+'</div>')+days.map(function(k){return (k===lead?'':'<h2>'+esc(when(k))+'</h2>')+'<div class="card"><ol>'+by[k].map(function(j,i){
       return '<li><b>'+(i+1)+'</b><div><strong>'+esc(j.client)+'</strong><small>'+esc(j.address||'No address yet. Ask the office.')+'</small>'+(j.work?'<small style="color:var(--ink);font-weight:600">'+esc(j.work)+'</small>':'')+'</div>'+(j.address?'<a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(j.address)+'">Map</a>':'<span></span>')+'</li>'}).join('')+'</ol></div>'}).join('');
     shown=t;return;
   }
   next.forEach(function(j){if(j.date!==cur){cur=j.date;if(cur!==lead)h+='<h2>'+esc(when(cur))+'</h2>'}h+=job(j)});
-  $('app').innerHTML=(note?'<div class="card note">'+esc(note)+'</div>':'')+(now.length?now.map(job).join(''):next.length?'':'<div class="card msg">Nothing scheduled in the next 7 days.</div>')+h;
+  $('app').innerHTML=(note?'<div class="card note">'+esc(note)+'</div>':'')+(now.length?now.map(job).join(''):next.length?'':'<div class="card msg">'+(none||'Nothing scheduled in the next 7 days.')+'</div>')+h;
   shown=t;
 }
 function fail(title,msg,retry){
