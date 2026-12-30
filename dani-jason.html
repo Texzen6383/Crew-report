@@ -222,7 +222,7 @@ $('send').addEventListener('click',async()=>{
       S.workSent=true;save();
     }
     if(runs.length)await call('submitReport',{id:S.id,date:S.date,truck:tr+' ('+short(S.who)+')',stops:runs.map(j=>{const drops=j.kind==='drop'||j.kind==='dump',a=j.items.trim();return{type:typeName(j),where:(j.place===OTHER?j.other:j.place).trim(),job:T[j.kind].job?j.client:j.place.trim(),start:j.start,end:j.end,got:drops||!gets(j)?'':a,left:drops?a:leaves(j)?j.items2.trim():'',pics:j.pics.map(p=>p.u)}})});
-    const say2=(n,w)=>n?n+' '+w+(n===1?'':'s'):'';put(KEY+'.truck',tr);busy=false;S=fresh();save();render();$('doneMsg').textContent=[say2(jobs.length,'job'),say2(runs.length,'run')].filter(Boolean).join(' and ')+' saved.';$('done').classList.add('on')}
+    const say2=(n,w)=>n?n+' '+w+(n===1?'':'s'):'';put(KEY+'.truck',tr);put(KEY+'.sent',today());busy=false;S=fresh();save();render();$('doneMsg').textContent=[say2(jobs.length,'job'),say2(runs.length,'run')].filter(Boolean).join(' and ')+' saved.';$('done').classList.add('on')}
   catch(e){busy=false;check();say((S.workSent?'Your job work is saved, but the runs didn’t go through: ':'Didn’t save: ')+e.message.replace(/\.$/,'')+'. '+(S.workSent?'Tap Submit again.':'Your entries are still here.'))}
 });
 $('again').addEventListener('click',()=>{$('done').classList.remove('on');scrollTo(0,0)});
@@ -235,12 +235,40 @@ document.addEventListener('click',e=>{
   else if(d.del!==undefined){if(!d.sure){d.sure=1;b.textContent='Tap again';return}S.stops.splice(+d.del,1);save();render()}
   else if(d.unpic){const j=S.stops[+d.i];j.pics.splice(+d.unpic,1);save();render()}
 });
+/* Fills in today's stops from his schedule: the kind, the place and the job. It never changes anything he has filled in. */
+const untouched=()=>S.auto?JSON.stringify(S.stops)===S.auto:S.stops.every(j=>!j.kind&&!j.place&&!j.start&&!j.items);
+async function fillFromSchedule(){
+  let c='';try{c=new URLSearchParams(location.search).get('c')||''}catch(e){}
+  const can=()=>S.date===today()&&!S.workSent&&!busy&&get(KEY+'.sent')!==today()&&untouched();
+  if(!c||!can())return;
+  try{
+    const r=await(await fetch(API+'?action=crew&code='+encodeURIComponent(c)+'&t='+Date.now(),{credentials:'omit',redirect:'follow'})).json();if(!r.ok||!can())return;
+    const like=(l,n)=>l.find(x=>plain(x)===plain(n))||n,ok=[],out=[];
+    for(const x of r.data.jobs){
+      if(x.date!==today()||!String(x.client).trim())continue;
+      const m=/^(Pickup|Drop-off|Dump|Rental pickup|Rental return): (.+)$/.exec(x.client),j=stop('work');
+      if(!m)j.place=like(L.clients,x.client.trim());
+      else{
+        const v=vendors.find(o=>plain(o.name)===plain(m[2])&&(m[1]!=='Pickup'||['vendor','nursery'].includes(o.type)));
+        j.kind={'Pickup':'pick','Drop-off':'drop','Dump':'dump'}[m[1]]||'rent';
+        j.sub=m[1]==='Pickup'?(v?.type==='nursery'?'plant':'material'):m[1]==='Rental pickup'?'in':m[1]==='Rental return'?'out':'';
+        j.place=j.kind==='drop'?like([YARD,...L.clients],m[2]):v?.name||m[2];
+        const f=/^For (.+)$/.exec(String(x.work||'').split('\n')[0]);if(f&&T[j.kind].job)j.client=like(L.clients,f[1].trim());
+      }
+      if(!isPlace(j.place,key(j)))ok.push(key(j)+'@'+j.place);if(j.client&&!known(j.client))ok.push(j.client);out.push(j);
+    }
+    if(!out.length)return;S.ok.push(...ok);S.stops=out;S.auto=JSON.stringify(out);save();render();
+  }catch(e){}
+}
 async function boot(){
   try{
     const[c,m]=await Promise.all([call('getLists'),crewCall()]);L={clients:c.clients,trucks:TRUCKS,crew:m.Maintenance.crew,work:m.Maintenance.work,breaks:m.breaks?.length?m.breaks:['0','15','30','45','60']};vendors=c.places;
     const o=get(KEY);S=o?.stops?.length?{...fresh(),...o,stops:o.stops.map(j=>j.kind==='rent'?stop(''):({...stop(''),...j}))}:fresh();
-    if(S.date<today()&&!S.workSent&&S.stops.every(j=>!j.place&&!j.start&&!j.items))S.date=today();
-    render();
+    if(S.date<today()&&!S.workSent&&untouched()){S.date=today();S.auto='';S.stops=[stop('')]}
+    /* A schedule link says whose it is. */
+    let who='';try{who=new URLSearchParams(location.search).get('who')||''}catch(e){}
+    const me=PEOPLE.find(n=>short(n)===who);if(me&&!S.who)S.who=me;
+    render();fillFromSchedule();
   }catch(e){$('app').innerHTML='<div class="card loading">Couldn’t load the lists. Check your signal and reopen the page.</div>'}
 }
 boot();
