@@ -55,13 +55,17 @@ function job(j){
   var row=function(l,v,c){return v?'<dt>'+l+'</dt><dd'+(c?' class="w"':'')+'>'+esc(v)+'</dd>':''};
   return '<div class="card job"><h3>'+esc(j.client)+'</h3><p>'+esc(j.address||'No address yet. Ask the office.')+'</p>'+
     (j.address?'<a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(j.address)+'">Map</a>':'')+
-    '<dl>'+row('Work today',j.work||'Not filled in yet. Ask the office.',1).replace('Work today',j.date===ymd()?'Work today':'Work that day')+row('Crew',j.people)+row('Truck',j.truck)+'</dl>'+need('m','Materials and plants to bring',j.materials)+need('e','Tools and equipment to bring',j.equipment)+'</div>';
+    '<dl>'+row('Work',j.work||'Not filled in yet. Ask the office.',1)+row('Crew',j.people)+row('Truck',j.truck)+'</dl>'+need('m','Materials and plants to bring',j.materials)+need('e','Tools and equipment to bring',j.equipment)+'</div>';
 }
 function show(d,note){
   var t=ymd(),now=d.jobs.filter(function(j){return j.date===t}),next=d.jobs.filter(function(j){return j.date>t}).sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0}),h='',cur='';
-  $('crew').textContent=d.crew;if(d.crew==='Brian A')document.querySelector('a.report').href='https://texzen6383.github.io/Crew-report/brian.html';document.title=d.crew+' Schedule';$('day').textContent='Today';$('sub').textContent=when(t);
-  next.forEach(function(j){if(j.date!==cur){cur=j.date;h+='<h2>'+esc(when(cur))+'</h2>'}h+=job(j)});
-  $('app').innerHTML=(note?'<div class="card note">'+esc(note)+'</div>':'')+(now.length?now.map(job).join(''):'<div class="card msg">Nothing scheduled today.</div>')+h;
+  $('crew').textContent=d.crew;if(d.crew==='Brian A')document.querySelector('a.report').href='https://texzen6383.github.io/Crew-report/brian.html';document.title=d.crew+' Schedule';
+  /* With nothing on today, the page leads with the next day that has work. */
+  var lead=now.length||!next.length?t:next[0].date,tm=new Date();tm.setDate(tm.getDate()+1);
+  var tom=new Date(tm-tm.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+  $('day').textContent=lead===t?'Today':lead===tom?'Tomorrow':when(lead).split(',')[0];$('sub').textContent=when(lead);
+  next.forEach(function(j){if(j.date!==cur){cur=j.date;if(cur!==lead)h+='<h2>'+esc(when(cur))+'</h2>'}h+=job(j)});
+  $('app').innerHTML=(note?'<div class="card note">'+esc(note)+'</div>':'')+(now.length?now.map(job).join(''):next.length?'':'<div class="card msg">Nothing scheduled in the next 7 days.</div>')+h;
   shown=t;
 }
 function fail(title,msg,retry){
