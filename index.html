@@ -68,12 +68,16 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
 .sure{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;padding:16px;z-index:50}.sure.on{display:flex}
 .sure>div{background:var(--card);color:var(--ink);border-radius:16px;padding:24px 20px;max-width:420px;width:100%}.sure h2{font:700 30px/1.1 "Barlow Condensed",sans-serif;margin:0 0 8px}.sure p{margin:0 0 18px;font-size:17px;line-height:1.45}
 .sure button{display:block;width:100%;min-height:56px;border-radius:12px;font:700 18px Barlow,sans-serif;cursor:pointer;margin-top:10px}.sure #notyet{background:#e8772e;color:#1d0f04;border:0}.sure #yes{background:none;color:var(--ink);border:1.5px solid var(--line)}
+.clk{margin-top:14px}.clk .go{display:block;width:100%;min-height:64px;border:0;border-radius:12px;font:700 24px "Barlow Condensed",sans-serif;color:#fff;background:var(--green);cursor:pointer}.clk .go.out{background:#e8772e;color:#1d0f04}
+.clk .t{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:600;font-size:18px;min-height:44px}.clk .t small{font-weight:400;font-size:14px;color:var(--mute)}
+.clk .fix{background:none;border:0;padding:0;min-height:44px;color:var(--ink);text-decoration:underline;font:500 15px Barlow,sans-serif;cursor:pointer}.clk p{margin:8px 0 0;font-size:14px;color:var(--mute)}.clk .warn{color:var(--red);font-weight:600;font-size:16px}
+.line{border-top:1px solid var(--line);padding:12px 0}.line label{margin-top:0}.line label+input+label,.line .found+label{margin-top:10px}.line .ghost{margin-top:10px}
 </style>
 </head>
 <body>
 <header>
   <h1>End-of-Day Crew Report</h1>
-  <p>Fill it in and tap <b>Submit report</b>. It goes straight to the Crew Log.</p>
+  <p>Tap <b>Clock in</b> when you get to each job and <b>Clock out</b> when you leave. Submit at the end of your day. Until then it is kept on this phone.</p>
 </header>
 <main id="app"><div class="card loading">Loading names and clients…</div></main>
 
@@ -112,7 +116,7 @@ var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){r
 var short=function(n){return String(n).replace(/^(LS|M)\s*-\s*/,'')};
 var store={get:function(k){try{return localStorage.getItem(k)}catch(e){return null}},set:function(k,v){try{localStorage.setItem(k,v)}catch(e){}},del:function(k){try{localStorage.removeItem(k)}catch(e){}}};
 function today(){var d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)}
-function blankJob(){return{client:'',other:'',start:'',end:'',brk:'0',crew:S?S.crew.slice():[],work:[],materials:[],notes:'',mulch:'',debris:'',addmat:''}}
+function blankJob(){return{client:'',other:'',start:'',end:'',brk:'0',crew:S?S.crew.slice():[],work:[],materials:[],notes:'',mulch:'',debris:'',addmat:'',cin:'',cout:'',tapAt:0,typing:false}}
 function fresh(keep){
   return{date:today(),crewType:keep?keep.crewType:'Landscape',driver:keep?keep.driver:'',crew:keep?keep.crew.slice():[],truck:keep?keep.truck:'',trailer:keep?keep.trailer:'',jobs:[],equipment:'',issues:'',tomorrow:''};
 }
@@ -185,9 +189,8 @@ function jobHtml(j,i){
       (S.jobs.length>1?'<button type="button" class="ghost small" data-del="'+i+'">Remove</button>':'')+'</span></h3>'+
     '<label for="c'+i+'">Client / site</label><input id="c'+i+'" data-find="'+i+'" type="text" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="r'+i+'" placeholder="Type to search clients" value="'+esc(clientText(j))+'">'+
     '<div class="found" id="r'+i+'" role="listbox" aria-label="Clients" hidden></div>'+
-    '<div class="grid3" style="margin-top:12px">'+
-      '<div><label for="s'+i+'">Arrived</label><input id="s'+i+'" type="time" data-f="start" value="'+esc(j.start)+'"></div>'+
-      '<div><label for="e'+i+'">Left</label><input id="e'+i+'" type="time" data-f="end" value="'+esc(j.end)+'"></div>'+
+    clockHtml(j,i)+
+    '<div>'+
       '<div><label for="b'+i+'">Break</label><select id="b'+i+'" data-f="brk">'+(L.breaks.length?L.breaks:['0','15','30','45','60']).map(function(b){return '<option value="'+esc(b)+'"'+(String(j.brk)===String(b)?' selected':'')+'>'+esc(b)+' min</option>'}).join('')+'</select></div>'+
     '</div>'+
     '<span class="lbl">Who was here <span class="hint">(driver always counted)</span></span>'+
@@ -257,6 +260,38 @@ function totals(){
   var tt=$('total');if(tt)tt.textContent=fmt(t)+' man-hrs';
   save();validate(false);
 }
+/* Punch clock. A tap saves this phone's time. Times typed by hand are allowed, and the office sees that they were typed. */
+function p2c(n){return String(n).padStart(2,'0')}
+function nowHM(){var d=new Date();return p2c(d.getHours())+':'+p2c(d.getMinutes())}
+function t12(t){var a=t.split(':').map(Number);return(a[0]%12||12)+':'+p2c(a[1])+(a[0]<12?' AM':' PM')}
+function tapped(j,k){return !!j[k]&&j[k==='start'?'cin':'cout']===S.date+' '+j[k]}
+function typedNote(j){var p=[];if(j.start&&!tapped(j,'start'))p.push('in '+t12(j.start));if(j.end&&!tapped(j,'end'))p.push('out '+t12(j.end));return p.length?'[Typed in, not clocked: '+p.join(', ')+']':''}
+function canUndo(j){return !j.typing&&j.tapAt&&Date.now()-j.tapAt<3e5&&(j.end?tapped(j,'end'):tapped(j,'start'))}
+function clockHtml(j,i){
+  if(j.typing)return '<div class="clk"><div class="grid2"><div><label for="start'+i+'">Arrived</label><input id="start'+i+'" type="time" data-f="start" data-i="'+i+'" value="'+esc(j.start)+'"></div><div><label for="end'+i+'">Left</label><input id="end'+i+'" type="time" data-f="end" data-i="'+i+'" value="'+esc(j.end)+'"></div></div><p>Only change a time you forgot to tap. The office will see it was typed in.</p><button type="button" class="ghost small" data-clk="back" data-i="'+i+'" style="margin-top:8px">Done</button></div>';
+  var line=function(k,w){return '<div class="t"><span>'+(tapped(j,k)?w:k==='start'?'Arrived':'Left')+' '+t12(j[k])+(tapped(j,k)?'':' <small>typed in</small>')+'</span>'+(canUndo(j)&&k===(j.end?'end':'start')?'<button type="button" class="ghost small" data-clk="undo" data-i="'+i+'">Undo</button>':'')+'</div>'};
+  return '<div class="clk">'+(j.start?line('start','Clocked in'):'')+(j.end?line('end','Clocked out'):'')+
+    (!j.start&&!j.end?'<button type="button" class="go" data-clk="in" data-i="'+i+'">Clock in</button>':!j.end?'<button type="button" class="go out" data-clk="out" data-i="'+i+'">Clock out</button>':'')+
+    '<p class="warn" id="cw'+i+'" role="alert" hidden></p><button type="button" class="fix" data-clk="type" data-i="'+i+'">'+(j.end?'Fix a time':'Forgot to tap? Type the time')+'</button></div>';
+}
+function clockTap(what,i,all){
+  var j=all[i],msg='';
+  if(what==='type')j.typing=true;
+  else if(what==='back')j.typing=false;
+  else if(what==='undo'){if(canUndo(j)){if(j.end){j.end='';j.cout=''}else{j.start='';j.cin=''}j.tapAt=0}}
+  else{
+    if(S.date!==today()&&all.every(function(x){return !x.start&&!x.end}))S.date=today();
+    if(S.date!==today())msg='This report is for another day. Submit it first, or tap “Forgot to tap?” and type the time.';
+    else{
+      var k=what==='in'?'start':'end';j[k]=nowHM();j[k==='start'?'cin':'cout']=S.date+' '+j[k];j.tapAt=Date.now();
+      if(k==='start')all.forEach(function(x,n){if(!msg&&n!==i&&x.start&&!x.end)msg='You are still clocked in at number '+(n+1)+'. Clock out there too, or type the time you left.'});
+    }
+  }
+  render();
+  if(msg){var w=$('cw'+i);if(w){w.textContent=msg;w.hidden=false}}
+}
+/* A page left open overnight starts the new day by itself, unless something was filled in. */
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&S&&S.date<today()&&blank()&&navigator.onLine)location.reload()});
 function save(){store.set(KEY,JSON.stringify(S))}
 
 function problems(){
@@ -267,7 +302,8 @@ function problems(){
   S.jobs.forEach(function(j,i){
     var c=j.client==='__other'?j.other.trim():j.client;
     if(!c)p.push('pick a client for job '+(i+1));
-    if(!j.start||!j.end)p.push('add arrive/leave times for job '+(i+1));
+    if(!j.start)p.push('clock in for job '+(i+1));
+    else if(!j.end)p.push('clock out for job '+(i+1));
     else if(hrs(j)<=0)p.push('check the times for job '+(i+1));
   });
   return p;
@@ -318,6 +354,7 @@ document.addEventListener('click',function(e){
     S.jobs.forEach(function(x){if(on)x.crew=x.crew.filter(function(y){return y!==n});else if(x.crew.indexOf(n)<0)x.crew.push(n)});
     render();return;
   }
+  if(b.dataset.clk&&j){clockTap(b.dataset.clk,+job.dataset.i,S.jobs);save();return}
   if(b.dataset.pick!==undefined&&j){pickClient(+job.dataset.i,b.dataset.pick);return}
   if(b.dataset.own!==undefined&&j){pickClient(+job.dataset.i,$('c'+job.dataset.i).value.trim(),true);return}
   if(b.dataset.w!==undefined&&j){var w=b.dataset.w,o=j.crew.indexOf(w)>=0;j.crew=o?j.crew.filter(function(x){return x!==w}):j.crew.concat(w);b.setAttribute('aria-pressed',String(!o));totals();return}
@@ -325,7 +362,7 @@ document.addEventListener('click',function(e){
   if(b.dataset.addmat!==undefined&&j){j.materials.push({item:'',qty:''});render();return}
   if(b.dataset.delmat!==undefined&&j){j.materials.splice(+b.dataset.delmat,1);render();return}
   if(b.dataset.del!==undefined){S.jobs.splice(+b.dataset.del,1);render();return}
-  if(b.id==='addJob'){var last=S.jobs[S.jobs.length-1];var nj=blankJob();if(last){nj.start=last.end;nj.crew=last.crew.slice()}S.jobs.push(nj);render();var c=$('c'+(S.jobs.length-1));if(c)c.focus();return}
+  if(b.id==='addJob'){var last=S.jobs[S.jobs.length-1];var nj=blankJob();if(last){nj.crew=last.crew.slice()}S.jobs.push(nj);render();var c=$('c'+(S.jobs.length-1));if(c)c.focus();return}
 });
 function flash(msg){var st=$('status');st.className='status err';st.textContent=msg;setTimeout(function(){st.className='status';validate(false)},2500)}
 
@@ -348,14 +385,14 @@ $('send').addEventListener('click',function(){
         var bags=Number(j.mulch);mats=bags>0?[{item:'Mulch (bags)',qty:bags}]:[];
       }
       return{client:j.client==='__other'?j.other.trim():j.client,start:j.start,end:j.end,brk:j.brk,crew:j.crew,
-        work:(work.length>3?[work[0],work[1],work.slice(2).join('; ')]:work),materials:mats,notes:j.notes}})};
+        work:(work.length>3?[work[0],work[1],work.slice(2).join('; ')]:work),materials:mats,notes:[String(j.notes).trim(),typedNote(j)].filter(Boolean).join('\n')}})};
   if(r.crewType==='Maintenance'){r.trailer='';r.equipment='';r.issues='';r.tomorrow='';}
   call('POST',{action:'submit',report:r})
     .then(function(res){
       sending=false;$('send').textContent='Submit report';
       $('doneMsg').textContent=(res&&res.jobs?res.jobs:r.jobs.length)+(r.jobs.length===1?' job':' jobs')+' added to the Crew Log.';
       $('done').classList.add('on');
-      store.set(KEY+'.sent',today());var keep=S;S=fresh(keep);S.jobs=[blankJob()];save();render();
+      var late=S.date!==today();store.set(KEY+'.sent',S.date);var keep=S;S=fresh(keep);S.jobs=[blankJob()];save();render();if(late)fillFromSchedule();
     })
     .catch(function(err){
       sending=false;$('send').disabled=false;$('send').textContent='Submit report';
@@ -367,20 +404,24 @@ $('again').addEventListener('click',function(){$('done').classList.remove('on');
 // ---- clients from the crew schedule ----
 // Fills in today's clients when the report is opened from a crew's schedule. It never changes anything a person has filled in.
 function untouched(){return S.auto?JSON.stringify(S.jobs)===S.auto:S.jobs.every(function(j){return !j.client&&!j.start&&!j.end&&!j.work.length&&!j.notes&&!j.find})}
+function justClocked(){return !S.auto&&S.jobs.length===1&&S.jobs.every(function(j){return j.start&&!j.end&&!j.typing&&!j.client&&!j.find&&!j.work.length&&!j.notes})}
+function blank(){return S.jobs.every(function(j){return !j.start&&!j.end&&!j.work.length&&!j.notes&&!j.mulch&&!j.debris&&!j.addmat&&!j.materials.length})}
 function fillFromSchedule(){
   var c='';try{c=new URLSearchParams(location.search).get('c')||''}catch(e){}
-  if(!c||S.date!==today()||store.get(KEY+'.sent')===today()||!untouched())return;
+  if(!c||S.date!==today()||store.get(KEY+'.sent')===today()||!(untouched()||justClocked()))return;
   fetch('https://script.google.com/macros/s/AKfycby5NDWarDzGNzrQLLgj7qQ_bnVxR_XiSXjORTbz8MaWZq0EGtX7RlWgU4aZRJ4tiukH4Q/exec?action=crew&code='+encodeURIComponent(c)+'&t='+Date.now(),{credentials:'omit',redirect:'follow'}).then(function(r){return r.json()}).then(function(r){
-    if(!r.ok||S.date!==today()||!untouched()||sending)return;
+    if(!r.ok||S.date!==today()||!(untouched()||justClocked())||sending)return;
     var names=[];r.data.jobs.forEach(function(j){var n=String(j.client).trim();if(j.date===today()&&n&&!/^(Pickup|Drop-off|Dump|Rental pickup|Rental return): /.test(n)&&names.indexOf(n)<0)names.push(n)});
     if(!names.length)return;
+    var o=justClocked()?S.jobs[0]:null;
     S.jobs=names.map(function(n){var j=blankJob(),hit=list().clients.filter(function(x){return plain(x)===plain(n)||plain(short(x))===plain(n)})[0];if(hit)j.client=hit;else{j.client='__other';j.other=n}return j});
+    if(o){S.jobs[0].start=o.start;S.jobs[0].cin=o.cin;S.jobs[0].tapAt=o.tapAt}
     S.auto=JSON.stringify(S.jobs);render();
   }).catch(function(){});
 }
 // ---- start ----
 function start(){
-call('GET')
+call('GET').then(function(l){store.set('crewLists',JSON.stringify(l));return l},function(e){var o=store.get('crewLists');if(o)return JSON.parse(o);throw e})
   .then(function(lists){
     L=lists;
     var d=null;try{d=JSON.parse(store.get(KEY)||'null')}catch(e){}
@@ -393,7 +434,8 @@ call('GET')
     S.jobs.forEach(function(j){j.crew=j.crew||[];j.work=j.work||[];j.materials=j.materials||[];j.other=j.other||'';j.notes=j.notes||'';j.mulch=j.mulch||'';j.debris=j.debris||'';j.addmat=j.addmat||''});
     if(!S.date)S.date=today();
     // a new day: keep crew and truck, clear the rest
-    if(S.date<today()&&untouched()){S.date=today();S.auto='';S.jobs=[blankJob()]}
+    S.jobs.forEach(function(j){j.typing=false});
+    if(S.date<today()&&blank()){S.date=today();S.auto='';S.jobs=[blankJob()]}
     var dl=document.createElement('datalist');dl.id='matlist';document.body.appendChild(dl);
     var fillMat=function(){var arr=list().materials;dl.innerHTML=arr.map(function(m){return '<option value="'+esc(m)+'">'}).join('')};
     fillMat();

@@ -84,10 +84,14 @@ summary{font:700 22px/1.1 "Barlow Condensed",sans-serif;cursor:pointer;min-heigh
 .sure{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;padding:16px;z-index:50}.sure.on{display:flex}
 .sure>div{background:var(--card);color:var(--ink);border-radius:16px;padding:24px 20px;max-width:420px;width:100%}.sure h2{font:700 30px/1.1 "Barlow Condensed",sans-serif;margin:0 0 8px}.sure p{margin:0 0 18px;font-size:17px;line-height:1.45}
 .sure button{display:block;width:100%;min-height:56px;border-radius:12px;font:700 18px Barlow,sans-serif;cursor:pointer;margin-top:10px}.sure #notyet{background:#e8772e;color:#1d0f04;border:0}.sure #yes{background:none;color:var(--ink);border:1.5px solid var(--line)}
+.clk{margin-top:14px}.clk .go{display:block;width:100%;min-height:64px;border:0;border-radius:12px;font:700 24px "Barlow Condensed",sans-serif;color:#fff;background:var(--green);cursor:pointer}.clk .go.out{background:#e8772e;color:#1d0f04}
+.clk .t{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:600;font-size:18px;min-height:44px}.clk .t small{font-weight:400;font-size:14px;color:var(--mute)}
+.clk .fix{background:none;border:0;padding:0;min-height:44px;color:var(--ink);text-decoration:underline;font:500 15px Barlow,sans-serif;cursor:pointer}.clk p{margin:8px 0 0;font-size:14px;color:var(--mute)}.clk .warn{color:var(--red);font-weight:600;font-size:16px}
+.line{border-top:1px solid var(--line);padding:12px 0}.line label{margin-top:0}.line label+input+label,.line .found+label{margin-top:10px}.line .ghost{margin-top:10px}
 </style>
 </head>
 <body>
-<header><h1>End-of-Day Report</h1><p>Add each job and run, then tap <b>Submit report</b>. What you fill in is kept on this phone until you do.</p></header>
+<header><h1>End-of-Day Report</h1><p>Tap <b>Clock in</b> when you get to each stop and <b>Clock out</b> when you leave. Submit at the end of your day. Until then it is kept on this phone.</p></header>
 <main><div id="app"><div class="card loading">Loading clients…</div></div></main>
 <div class="bar"><div class="in"><p class="once">Submit once, at the end of your day.</p><button type="button" class="send" id="send" disabled>Submit report</button><div class="status" id="status" role="status"></div></div></div>
 <div class="sure" id="sure" role="dialog" aria-modal="true" aria-labelledby="sureT"><div><h2 id="sureT">Are you done for the day?</h2><p>Only submit at the end of the day. After you submit, you can’t add to this report.</p><button type="button" id="notyet">Not yet, keep adding</button><button type="button" id="yes">Yes, submit my day</button></div></div>
@@ -102,7 +106,7 @@ const mins=s=>{if(!s)return null;const[h,m]=s.split(':').map(Number);return h*60
 const stay=j=>{const a=mins(j.start),b=mins(j.end);return a===null||b===null||b<=a?0:Math.max(0,b-a-(j.kind==='work'?+j.brk||0:0))/60},fmt=n=>String(Math.round(n*100)/100);
 const get=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const short=n=>String(n).replace(/^(LS|M)\s*-\s*/,''),tidy=t=>String(t||'').replace(/[;,]+/g,' /').replace(/\s+/g,' ').trim();
-const stop=kind=>({kind,brk:'0',crew:[],work:[],mulch:'',debris:'',addmat:'',notes:'',sub:'',other:'',items2:'',place:'',client:'',items:'',start:'',end:'',pics:[]});
+const stop=kind=>({kind,brk:'0',crew:[],work:[],mulch:'',debris:'',addmat:'',notes:'',sub:'',other:'',items2:'',place:'',client:'',items:'',lines:[{what:'',client:STOCK}],start:'',end:'',cin:'',cout:'',tapAt:0,typing:false,pics:[]});
 let vendors=[],L={clients:[],trucks:TRUCKS,crew:[],work:[],breaks:[]},S=null,up=0,busy=false;
 /* Job site work goes through the crew log sheets' script, so it lands in the Maintenance Log.
    Runs, photos and new places go through Billy's script. Neither script needs a change. */
@@ -117,6 +121,41 @@ const crewCall=async report=>{
 const newId=()=>'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const fresh=()=>({id:newId(),who:get(KEY+'.who')||'',workSent:false,date:today(),truck:get(KEY+'.truck')||'',stops:[stop('')],ok:[]});
 const save=()=>put(KEY,S);
+/* Punch clock. A tap saves this phone's time. Times typed by hand are allowed, and the office sees that they were typed. */
+function p2c(n){return String(n).padStart(2,'0')}
+function nowHM(){var d=new Date();return p2c(d.getHours())+':'+p2c(d.getMinutes())}
+function t12(t){var a=t.split(':').map(Number);return(a[0]%12||12)+':'+p2c(a[1])+(a[0]<12?' AM':' PM')}
+function tapped(j,k){return !!j[k]&&j[k==='start'?'cin':'cout']===S.date+' '+j[k]}
+function typedNote(j){var p=[];if(j.start&&!tapped(j,'start'))p.push('in '+t12(j.start));if(j.end&&!tapped(j,'end'))p.push('out '+t12(j.end));return p.length?'[Typed in, not clocked: '+p.join(', ')+']':''}
+function canUndo(j){return !j.typing&&j.tapAt&&Date.now()-j.tapAt<3e5&&(j.end?tapped(j,'end'):tapped(j,'start'))}
+function clockHtml(j,i){
+  if(j.typing)return '<div class="clk"><div class="grid2"><div><label for="start'+i+'">Arrived</label><input id="start'+i+'" type="time" data-f="start" data-i="'+i+'" value="'+esc(j.start)+'"></div><div><label for="end'+i+'">Left</label><input id="end'+i+'" type="time" data-f="end" data-i="'+i+'" value="'+esc(j.end)+'"></div></div><p>Only change a time you forgot to tap. The office will see it was typed in.</p><button type="button" class="ghost small" data-clk="back" data-i="'+i+'" style="margin-top:8px">Done</button></div>';
+  var line=function(k,w){return '<div class="t"><span>'+(tapped(j,k)?w:k==='start'?'Arrived':'Left')+' '+t12(j[k])+(tapped(j,k)?'':' <small>typed in</small>')+'</span>'+(canUndo(j)&&k===(j.end?'end':'start')?'<button type="button" class="ghost small" data-clk="undo" data-i="'+i+'">Undo</button>':'')+'</div>'};
+  return '<div class="clk">'+(j.start?line('start','Clocked in'):'')+(j.end?line('end','Clocked out'):'')+
+    (!j.start&&!j.end?'<button type="button" class="go" data-clk="in" data-i="'+i+'">Clock in</button>':!j.end?'<button type="button" class="go out" data-clk="out" data-i="'+i+'">Clock out</button>':'')+
+    '<p class="warn" id="cw'+i+'" role="alert" hidden></p><button type="button" class="fix" data-clk="type" data-i="'+i+'">'+(j.end?'Fix a time':'Forgot to tap? Type the time')+'</button></div>';
+}
+function clockTap(what,i,all){
+  var j=all[i],msg='';
+  if(what==='type')j.typing=true;
+  else if(what==='back')j.typing=false;
+  else if(what==='undo'){if(canUndo(j)){if(j.end){j.end='';j.cout=''}else{j.start='';j.cin=''}j.tapAt=0}}
+  else{
+    if(S.date!==today()&&all.every(function(x){return !x.start&&!x.end}))S.date=today();
+    if(S.date!==today())msg='This report is for another day. Submit it first, or tap “Forgot to tap?” and type the time.';
+    else{
+      var k=what==='in'?'start':'end';j[k]=nowHM();j[k==='start'?'cin':'cout']=S.date+' '+j[k];j.tapAt=Date.now();
+      if(k==='start')all.forEach(function(x,n){if(!msg&&n!==i&&x.start&&!x.end)msg='You are still clocked in at number '+(n+1)+'. Clock out there too, or type the time you left.'});
+    }
+  }
+  render();
+  if(msg){var w=$('cw'+i);if(w){w.textContent=msg;w.hidden=false}}
+}
+/* A page left open overnight starts the new day by itself, unless something was filled in. */
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&S&&S.date<today()&&blank()&&navigator.onLine)location.reload()});
+/* What was picked up, and who each thing is for. */
+const filled=j=>j.lines.filter(l=>l.what.trim()),jobOf=j=>{const c=[...new Set(filled(j).map(l=>l.client))];return c.length===1?c[0]:STOCK},gotOf=j=>{const l=filled(j),one=new Set(l.map(x=>x.client)).size===1;return l.map(x=>x.what.trim().replace(/[\[\]]/g,'').replace(/\s+/g,' ')+(one?'':' [for '+(x.client===STOCK?'stock':x.client)+']')).join('\n')};
+const linesHtml=(j,i,k)=>`<span class="lbl">${k.what} <span class="hint">(one item at a time)</span></span>${j.lines.map((l,n)=>`<div class="line"><label for="what${i}_${n}">Item ${n+1}</label><input id="what${i}_${n}" data-what="${n}" data-i="${i}" type="text" autocomplete="off" value="${esc(l.what)}" placeholder="e.g. ${k.egs?.[j.sub]||k.eg}">${pick('for',i+'_'+n,'Who is it for?',l.client,'Type to search clients')}${j.lines.length>1?`<button type="button" class="ghost small" data-dline="${n}" data-i="${i}">Remove item ${n+1}</button>`:''}</div>`).join('')}<button type="button" class="ghost add" data-aline="1" data-i="${i}">+ Add another item</button>`;
 /* Rental branches are listed under their company. A new branch joins its company when its name starts the same way. */
 const inCo=(n,c)=>plain(n).startsWith(plain(c))||c==='Home Depot'&&/^hd /.test(plain(n));
 const company=v=>v.type!=='rental'?'':v.company||vendors.find(o=>o.company&&inCo(v.name,o.company))?.company||'Other rental companies';
@@ -125,7 +164,7 @@ const shops=k=>vendors.filter(v=>(v.type||'vendor')===T[k]?.list).sort((a,b)=>co
 const isPlace=(n,k)=>S.ok.includes(k+'@'+n)||shops(k).includes(n)||sites(k).includes(n)||!!T[k]?.top?.includes(n);
 const gets=j=>j.kind!=='work'&&(j.kind!=='rent'||j.sub!=='out'),leaves=j=>j.kind==='rent'&&j.sub!=='in';
 const T={work:{n:'Job site work',sites:true,where:'Client / site',ph:'Type to search clients',pic:'Photos',add:'New client? Use',need:'the client'},
-pick:{n:'Pickup',list:'vendor',where:'Vendor or store',ph:'Pick or type a vendor',job:'Which job is it for?',what:'What did you pick up?',eg:'10 bags of mulch',egs:{plant:'6 live oaks, 15 gal',other:'2 irrigation valves'},ask:'What kind of pickup?',subs:{material:'Material pickup',plant:'Plant pickup',other:'Other pickup'},pic:'Receipt',did:'Picked up at ',add:'New vendor? Add',none:'No vendors on the list yet. Type the name to add one.',need:'the vendor'},
+pick:{n:'Pickup',list:'vendor',where:'Vendor or store',ph:'Pick or type a vendor',lines:true,what:'What did you pick up?',eg:'10 bags of mulch',egs:{plant:'6 live oaks, 15 gal',other:'2 irrigation valves'},ask:'What kind of pickup?',subs:{material:'Material pickup',plant:'Plant pickup',other:'Other pickup'},pic:'Receipt',did:'Picked up at ',add:'New vendor? Add',none:'No vendors on the list yet. Type the name to add one.',need:'the vendor'},
 drop:{n:'Drop-off',sites:true,where:'Job site or yard',ph:'Pick a job site or the yard',what:'What did you drop off?',eg:'10 bags of mulch',pic:'Photo',did:'Dropped off at ',add:'New client? Use',need:'the job site or yard'},
 dump:{n:'Dump',list:'dump',where:'Dump site',ph:'Pick or type the dump site',job:'Which job did it come from?',what:'What did you dump?',eg:'1 trailer of brush',pic:'Dump ticket',did:'Dumped at ',add:'New dump site? Add',none:'No dump sites on the list yet. Type the name to add one.',need:'the dump site'},
 rent:{n:'Rental equipment',list:'rental',where:'Rental company',ph:'Pick or type the rental company',job:'Which job is it for?',what:'What equipment did you pick up?',what2:'What equipment did you drop off?',eg:'Mini excavator with 12 in. bucket',eg2:'Skid steer, returned full of fuel',pic:'Rental paperwork',add:'New rental company? Add',need:'the rental company',ask:'Pickup or drop-off?',subs:{in:'Rental pickup',out:'Rental drop-off',both:'Both pickup and drop-off'}}};
@@ -142,11 +181,11 @@ function render(){
   <span class="lbl">Your name</span><div class="seg2">${PEOPLE.map(n=>`<button type="button" data-who="${n}" aria-pressed="${S.who===n}">${short(n)}</button>`).join('')}</div>
   <label for="date">Date of the work</label><input id="date" type="date" value="${esc(S.date)}"><p class="day" id="dayname"></p><label for="truck">Truck</label><select id="truck"><option value="">Pick truck</option>${L.trucks.map(t=>`<option ${t===S.truck?'selected':''}>${esc(t)}</option>`).join('')}${own?`<option selected>${esc(S.truck)}</option>`:''}</select></section>
   <section class="card"><h2>Jobs and runs <span class="mh" id="total"></span></h2>${S.stops.map((j,i)=>{const k=T[key(j)];return`<div class="job"><h3>Stop ${i+1}<span style="display:flex;gap:6px;align-items:center"><span class="mh" id="mh${i}"></span>${S.stops.length>1?`<button type="button" class="ghost small" data-del="${i}">Remove</button>`:''}</span></h3>
+  ${clockHtml(j,i)}
   <label for="kind${i}">What was it?</label><select id="kind${i}" data-kind="${i}"><option value="">Pick one</option>${Object.keys(T).filter(x=>!T[x].hidden).map(x=>`<option value="${x}" ${x===j.kind?'selected':''}>${T[x].n}</option>`).join('')}</select>
   ${k?.subs?`<label for="sub${i}">${k.ask}</label><select id="sub${i}" data-sub="${i}"><option value="">Pick one</option>${Object.keys(k.subs).map(x=>`<option value="${x}" ${x===j.sub?'selected':''}>${k.subs[x]}</option>`).join('')}</select>`:''}
   ${!k||k.subs&&!j.sub?'':`${pick('place',i,k.where,j.place,k.ph)}
   ${k.other&&j.place===OTHER?`<label for="other${i}">Where did you go?</label><input id="other${i}" data-f="other" data-i="${i}" type="text" autocomplete="off" placeholder="Name or address" value="${esc(j.other)}">`:''}
-  <div class="grid2" style="margin-top:12px"><div><label for="start${i}">Arrived</label><input id="start${i}" type="time" data-f="start" data-i="${i}" value="${esc(j.start)}"></div><div><label for="end${i}">Left</label><input id="end${i}" type="time" data-f="end" data-i="${i}" value="${esc(j.end)}"></div></div>
   ${k.job?pick('client',i,k.job,j.client,'Type to search clients'):''}
   ${j.kind!=='work'?'':`<label for="brk${i}">Break</label><select id="brk${i}" data-brk="${i}">${L.breaks.map(b=>`<option value="${esc(b)}" ${String(j.brk)===String(b)?'selected':''}>${esc(b)} min</option>`).join('')}</select>
   <span class="lbl">Work done <span class="hint">(tap all that apply)</span></span><div class="chips">${L.work.map(w=>`<button type="button" data-w="${esc(w)}" data-i="${i}" aria-pressed="${j.work.includes(w)}">${esc(w)}</button>`).join('')}</div>
@@ -156,7 +195,7 @@ function render(){
   <span class="lbl">Anyone helping you? <span class="hint">(optional)</span></span><div class="chips">${L.crew.filter(n=>n!==S.who).map(n=>`<button type="button" data-c="${esc(n)}" data-i="${i}" aria-pressed="${j.crew.includes(n)}">${esc(short(n))}</button>`).join('')}</div>
   <label for="notes${i}">Notes <span class="hint">(optional)</span></label><textarea id="notes${i}" data-f="notes" data-i="${i}" placeholder="e.g. Replaced mums in pots">${esc(j.notes)}</textarea>`}
   ${leaves(j)?`<label for="items2${i}">${k.what2}</label><textarea id="items2${i}" data-f="items2" data-i="${i}" placeholder="e.g. ${k.eg2}">${esc(j.items2)}</textarea>`:''}
-  ${gets(j)?`<label for="items${i}">${k.what}</label><textarea id="items${i}" data-f="items" data-i="${i}" placeholder="e.g. ${k.egs?.[j.sub]||k.eg}">${esc(j.items)}</textarea>`:''}
+  ${k.lines?linesHtml(j,i,k):gets(j)?`<label for="items${i}">${k.what}</label><textarea id="items${i}" data-f="items" data-i="${i}" placeholder="e.g. ${k.egs?.[j.sub]||k.eg}">${esc(j.items)}</textarea>`:''}
   <span class="lbl">${k.pic} <span class="hint">(optional)</span></span><label class="file" style="margin:0"><span>${up?'Adding photo…':j.pics.length?'Add another photo':'Take or add a photo'}</span><input id="photo${i}" type="file" accept="image/*" multiple data-photo="${i}"></label><div class="pics">${pics(j.pics,i)}</div>`}</div>`}).join('')}
   <button type="button" class="ghost add" id="addStop">+ Add another job or run</button></section>`;
   check();
@@ -166,8 +205,9 @@ function problems(){
   S.stops.forEach((j,i)=>{const n=' for stop '+(i+1),k=T[key(j)];if(!k)return p.push('pick the type'+n);if(k.subs&&!j.sub)return p.push((j.kind==='pick'?'pick what kind of pickup':'pick rental pickup, drop-off or both')+n);
     if(!j.place.trim())p.push('pick '+k.need+n);else if(!isPlace(j.place,key(j)))p.push('pick “'+j.place+'” from the list'+(k.none?' or add it':'')+n);
     if(k.other&&j.place===OTHER&&!(j.other||'').trim())p.push('add where you went'+n);
-    if(!j.start||!j.end)p.push('add arrive and leave times'+n);else if(!stay(j))p.push('check the times'+n);else if(S.date>today()||S.date===today()&&mins(j.end)>now+10)p.push('check the date or times'+n+', since that hasn’t happened yet');
+    if(!j.start)p.push('clock in'+n);else if(!j.end)p.push('clock out'+n);else if(!stay(j))p.push('check the times'+n);else if(S.date>today()||S.date===today()&&mins(j.end)>now+10)p.push('check the date or times'+n+', since that hasn’t happened yet');
     if(j.kind==='work'){if(!j.work.length&&!tidy(j.debris)&&!tidy(j.addmat)&&!j.notes.trim()&&!(+j.mulch>0))p.push('add what you did'+n);return}
+    if(k.lines){if(!filled(j).length)p.push('add what you picked up'+n);else if(filled(j).some(l=>!known(l.client)))p.push('pick who each item is for'+n);return}
     if(k.job&&!known(j.client))p.push('pick the job'+n);if(leaves(j)&&!(j.items2||'').trim())p.push('add what you dropped off'+n);if(gets(j)&&!j.items.trim())p.push((leaves(j)?'add what you picked up':'add a description')+n)});
   return p;
 }
@@ -180,7 +220,7 @@ function check(show){
 function say(m){const s=$('status');s.className='status err';s.textContent=m}
 async function addPlace(name,type){if(vendors.some(v=>v.type===type&&plain(v.name)===plain(name)))return;vendors.push({name,type});await call('addPlace',{name,type})}
 function options(f,q,i){
-  const all=f==='place'?[...(T[key(S.stops[i])].top||[]),...shops(key(S.stops[i])),...sites(key(S.stops[i]))]:[STOCK,...L.clients],w=plain(q).split(' ').filter(Boolean);
+  const all=f==='place'?[...(T[key(S.stops[i])].top||[]),...shops(key(S.stops[i])),...sites(key(S.stops[i]))]:[...new Set([STOCK,...(f==='for'?S.stops.filter(j=>j.kind==='work'&&L.clients.includes(j.place)).map(j=>j.place):[]),...L.clients])],w=plain(q).split(' ').filter(Boolean);
   return w.length?all.filter(n=>{const t=plain(n+' '+(f==='place'&&S.stops[i].kind==='rent'?coOf(n):''));return n===OTHER||w.every(x=>t.includes(x))}):all;
 }
 function list(el,q){
@@ -189,15 +229,15 @@ function list(el,q){
   if(k?.none&&!b.innerHTML)b.innerHTML=`<p>${k.none}</p>`;b.hidden=!b.innerHTML;b.scrollTop=0;el.setAttribute('aria-expanded',!b.hidden);
 }
 /* Uses a name as typed. A new vendor, nursery, dump site or rental company also joins the shared list. */
-function useTyped(el){const v=el.value.trim(),i=+el.dataset.i,f=el.dataset.pick;if(f==='place'){const k=key(S.stops[i]);S.ok.push(k+'@'+v);if(T[k].list)addPlace(v,T[k].list).catch(()=>{})}else S.ok.push(v);hide(el);setPick(f,i,v)}
+function useTyped(el){const v=el.value.trim(),i=el.dataset.i,f=el.dataset.pick;if(f==='place'){const k=key(S.stops[i]);S.ok.push(k+'@'+v);if(T[k].list)addPlace(v,T[k].list).catch(()=>{})}else S.ok.push(v);hide(el);setPick(f,i,v)}
 /* A client nobody has typed before is taken as is. Near matches still wait for a tap, so a half-typed name isn't saved. */
-const brandNew=el=>{const f=el.dataset.pick,i=+el.dataset.i;return el.value.trim().length>2&&!(f==='place'&&T[key(S.stops[i])].list)&&!options(f,el.value,i).length};
+const brandNew=el=>{const f=el.dataset.pick,i=el.dataset.i;return el.value.trim().length>2&&!(f==='place'&&T[key(S.stops[i])].list)&&!options(f,el.value,i).length};
 function hide(el){const b=$(el.dataset.pick+'L'+el.dataset.i);if(b)b.hidden=true;el.setAttribute('aria-expanded','false')}
-function setPick(f,i,v){const j=S.stops[i];j[f]=v;$(f+i).value=v;save();if(f==='place'&&T[key(j)].other){render();if(v===OTHER)$('other'+i).focus()}else check()}
+function setPick(f,i,v){if(f==='for'){const[a,n]=i.split('_');S.stops[a].lines[n].client=v;$(f+i).value=v;save();check();return}const j=S.stops[i];j[f]=v;$(f+i).value=v;save();if(f==='place'&&T[key(j)].other){render();if(v===OTHER)$('other'+i).focus()}else check()}
 document.addEventListener('focusin',e=>{const t=e.target;if(S&&t.dataset?.pick){if(t.value)t.select();list(t,'')}});
-document.addEventListener('focusout',e=>{const t=e.target;if(!S||!t.dataset?.pick)return;setTimeout(()=>{if(!t.isConnected||document.activeElement===t)return;const f=t.dataset.pick;if(t.value.trim()&&!(f==='client'?known(t.value):isPlace(t.value,key(S.stops[t.dataset.i])))){const x=options(f,'',t.dataset.i).filter(n=>plain(n)===plain(t.value));if(x.length===1)setPick(f,+t.dataset.i,x[0]);else if(brandNew(t))useTyped(t);else return}hide(t)},300)});
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset?.pick){e.preventDefault();const m=options(e.target.dataset.pick,e.target.value,e.target.dataset.i);if(e.target.value.trim()&&m.length===1)setPick(e.target.dataset.pick,+e.target.dataset.i,m[0]);else if(brandNew(e.target))useTyped(e.target);e.target.blur()}});
-document.addEventListener('input',e=>{const t=e.target,d=t.dataset;if(!S)return;if(t.id==='date')S.date=t.value;else if(d.pick){S.stops[d.i][d.pick]=t.value;list(t,t.value)}else if(d.f)S.stops[d.i][d.f]=t.value;else return;save();check()});
+document.addEventListener('focusout',e=>{const t=e.target;if(!S||!t.dataset?.pick)return;setTimeout(()=>{if(!t.isConnected||document.activeElement===t)return;const f=t.dataset.pick;if(t.value.trim()&&!(f!=='place'?known(t.value):isPlace(t.value,key(S.stops[t.dataset.i])))){const x=options(f,'',t.dataset.i).filter(n=>plain(n)===plain(t.value));if(x.length===1)setPick(f,t.dataset.i,x[0]);else if(brandNew(t))useTyped(t);else return}hide(t)},300)});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset?.pick){e.preventDefault();const m=options(e.target.dataset.pick,e.target.value,e.target.dataset.i);if(e.target.value.trim()&&m.length===1)setPick(e.target.dataset.pick,e.target.dataset.i,m[0]);else if(brandNew(e.target))useTyped(e.target);e.target.blur()}});
+document.addEventListener('input',e=>{const t=e.target,d=t.dataset;if(!S)return;if(t.id==='date')S.date=t.value;else if(d.pick==='for'){const[a,n]=d.i.split('_');S.stops[a].lines[n].client=t.value;list(t,t.value)}else if(d.what!==undefined)S.stops[d.i].lines[d.what].what=t.value;else if(d.pick){S.stops[d.i][d.pick]=t.value;list(t,t.value)}else if(d.f)S.stops[d.i][d.f]=t.value;else return;save();check()});
 document.addEventListener('change',e=>{const t=e.target;if(!S)return;if(t.id==='truck'){S.truck=t.value;save();check()}if(t.dataset.brk!==undefined){S.stops[+t.dataset.brk].brk=t.value;save();check()}if(t.dataset.kind!==undefined){const j=S.stops[+t.dataset.kind];j.kind=t.value;j.sub='';if(j.place&&!isPlace(j.place,key(j)))j.place='';if(!T[j.kind]?.job)j.client='';save();render();$((T[j.kind]?.subs?'sub':'kind')+t.dataset.kind).focus()}if(t.dataset.sub!==undefined){const j=S.stops[+t.dataset.sub];j.sub=t.value;if(j.place&&!isPlace(j.place,key(j)))j.place='';save();render();$('sub'+t.dataset.sub).focus()}if(t.dataset.photo!==undefined)upload([...t.files],S.stops[+t.dataset.photo])});
 /* Shrinks a photo before it's sent, and keeps a tiny copy to show on this page. */
 const jpeg=(b,max,q)=>{const k=Math.min(1,max/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext('2d').drawImage(b,0,0,c.width,c.height);return c.toDataURL('image/jpeg',q)};
@@ -218,28 +258,33 @@ $('send').addEventListener('click',async()=>{
     if(jobs.length&&!S.workSent){
       await crewCall({date:S.date,crewType:'Maintenance',driver:S.who,truck:tr,trailer:'',equipment:'',issues:'',tomorrow:'',jobs:jobs.map(j=>{
         const w=j.work.slice(),pics=j.pics.map(p=>p.u);if(tidy(j.debris))w.push('Debris removed: '+tidy(j.debris));if(tidy(j.addmat))w.push('Other materials: '+tidy(j.addmat));
-        return{client:j.place.trim(),start:j.start,end:j.end,brk:j.brk,crew:j.crew,work:w.length>3?[w[0],w[1],w.slice(2).join('; ')]:w,materials:+j.mulch>0?[{item:'Mulch (bags)',qty:+j.mulch}]:[],notes:[j.notes.trim(),pics.length?'Photos: '+pics.join(' '):''].filter(Boolean).join('\n')}})});
+        return{client:j.place.trim(),start:j.start,end:j.end,brk:j.brk,crew:j.crew,work:w.length>3?[w[0],w[1],w.slice(2).join('; ')]:w,materials:+j.mulch>0?[{item:'Mulch (bags)',qty:+j.mulch}]:[],notes:[j.notes.trim(),pics.length?'Photos: '+pics.join(' '):'',typedNote(j)].filter(Boolean).join('\n')}})});
       S.workSent=true;save();
     }
-    if(runs.length)await call('submitReport',{id:S.id,date:S.date,truck:tr+' ('+short(S.who)+')',stops:runs.map(j=>{const drops=j.kind==='drop'||j.kind==='dump',a=j.items.trim();return{type:typeName(j),where:(j.place===OTHER?j.other:j.place).trim(),job:T[j.kind].job?j.client:j.place.trim(),start:j.start,end:j.end,got:drops||!gets(j)?'':a,left:drops?a:leaves(j)?j.items2.trim():'',pics:j.pics.map(p=>p.u)}})});
-    const say2=(n,w)=>n?n+' '+w+(n===1?'':'s'):'';put(KEY+'.truck',tr);put(KEY+'.sent',today());busy=false;S=fresh();save();render();$('doneMsg').textContent=[say2(jobs.length,'job'),say2(runs.length,'run')].filter(Boolean).join(' and ')+' saved.';$('done').classList.add('on')}
+    if(runs.length)await call('submitReport',{id:S.id,date:S.date,truck:tr+' ('+short(S.who)+')',stops:runs.map(j=>{const drops=j.kind==='drop'||j.kind==='dump',a=T[j.kind].lines?gotOf(j):j.items.trim();return{type:typeName(j),where:(j.place===OTHER?j.other:j.place).trim(),job:T[j.kind].lines?jobOf(j):T[j.kind].job?j.client:j.place.trim(),start:j.start,end:j.end,got:drops||!gets(j)?'':a,left:[drops?a:leaves(j)?j.items2.trim():'',typedNote(j)].filter(Boolean).join('\n'),pics:j.pics.map(p=>p.u)}})});
+    const say2=(n,w)=>n?n+' '+w+(n===1?'':'s'):'';put(KEY+'.truck',tr);const late=S.date!==today();put(KEY+'.sent',S.date);busy=false;S=fresh();save();render();if(late)fillFromSchedule();$('doneMsg').textContent=[say2(jobs.length,'job'),say2(runs.length,'run')].filter(Boolean).join(' and ')+' saved.';$('done').classList.add('on')}
   catch(e){busy=false;check();say((S.workSent?'Your job work is saved, but the runs didn’t go through: ':'Didn’t save: ')+e.message.replace(/\.$/,'')+'. '+(S.workSent?'Tap Submit again.':'Your entries are still here.'))}
 });
 $('again').addEventListener('click',()=>{$('done').classList.remove('on');scrollTo(0,0)});
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||!S)return;const d=b.dataset;
-  if(d.val!==undefined||d.own){const el=b.parentElement.previousElementSibling,v=d.val;el.blur();if(d.own)useTyped(el);else{hide(el);setPick(el.dataset.pick,+el.dataset.i,v)}}
+  if(d.val!==undefined||d.own){const el=b.parentElement.previousElementSibling,v=d.val;el.blur();if(d.own)useTyped(el);else{hide(el);setPick(el.dataset.pick,el.dataset.i,v)}}
   else if(d.who){S.who=d.who;S.stops.forEach(j=>j.crew=j.crew.filter(n=>n!==d.who));put(KEY+'.who',d.who);save();render()}
   else if(d.w||d.c){const l=S.stops[+d.i][d.w?'work':'crew'],v=d.w||d.c,at=l.indexOf(v);if(at<0){if(d.c&&l.length>=5)return;l.push(v)}else l.splice(at,1);b.setAttribute('aria-pressed',at<0);save();check()}
+  else if(d.clk)clockTap(d.clk,+d.i,S.stops),save();
+  else if(d.aline){const l=S.stops[+d.i].lines;l.push({what:'',client:l[l.length-1].client});save();render();$('what'+d.i+'_'+(l.length-1)).focus()}
+  else if(d.dline!==undefined){S.stops[+d.i].lines.splice(+d.dline,1);save();render()}
   else if(b.id==='addStop'){S.stops.push(stop(''));save();render();$('kind'+(S.stops.length-1)).focus()}
   else if(d.del!==undefined){if(!d.sure){d.sure=1;b.textContent='Tap again';return}S.stops.splice(+d.del,1);save();render()}
   else if(d.unpic){const j=S.stops[+d.i];j.pics.splice(+d.unpic,1);save();render()}
 });
 /* Fills in today's stops from his schedule: the kind, the place and the job. It never changes anything he has filled in. */
-const untouched=()=>S.auto?JSON.stringify(S.stops)===S.auto:S.stops.every(j=>!j.kind&&!j.place&&!j.start&&!j.items);
+const untouched=()=>S.auto?JSON.stringify(S.stops)===S.auto:S.stops.every(j=>!j.kind&&!j.place&&!j.start&&!j.items&&!filled(j).length);
+const blank=()=>!S.workSent&&S.stops.every(j=>!j.start&&!j.end&&!j.work.length&&!j.notes&&!j.items&&!j.items2&&!j.debris&&!j.addmat&&!j.mulch&&!j.pics.length&&!filled(j).length);
+const justClocked=()=>!S.auto&&S.stops.length===1&&S.stops.every(j=>j.start&&!j.end&&!j.typing&&!j.kind&&!j.place&&!j.pics.length&&!filled(j).length);
 async function fillFromSchedule(){
   let c='';try{c=new URLSearchParams(location.search).get('c')||''}catch(e){}
-  const can=()=>S.date===today()&&!S.workSent&&!busy&&get(KEY+'.sent')!==today()&&untouched();
+  const can=()=>S.date===today()&&!S.workSent&&!busy&&get(KEY+'.sent')!==today()&&(untouched()||justClocked());
   if(!c||!can())return;
   try{
     const r=await(await fetch(API+'?action=crew&code='+encodeURIComponent(c)+'&t='+Date.now(),{credentials:'omit',redirect:'follow'})).json();if(!r.ok||!can())return;
@@ -253,18 +298,19 @@ async function fillFromSchedule(){
         j.kind={'Pickup':'pick','Drop-off':'drop','Dump':'dump'}[m[1]]||'rent';
         j.sub=m[1]==='Pickup'?(v?.type==='nursery'?'plant':'material'):m[1]==='Rental pickup'?'in':m[1]==='Rental return'?'out':'';
         j.place=j.kind==='drop'?like([YARD,...L.clients],m[2]):v?.name||m[2];
-        const f=/^For (.+)$/.exec(String(x.work||'').split('\n')[0]);if(f&&T[j.kind].job)j.client=like(L.clients,f[1].trim());
+        const f=/^For (.+)$/.exec(String(x.work||'').split('\n')[0]);if(f){const c=like(L.clients,f[1].trim());if(T[j.kind].lines){j.lines[0].client=c;if(!known(c))ok.push(c)}else if(T[j.kind].job)j.client=c}
       }
       if(!isPlace(j.place,key(j)))ok.push(key(j)+'@'+j.place);if(j.client&&!known(j.client))ok.push(j.client);out.push(j);
     }
-    if(!out.length)return;S.ok.push(...ok);S.stops=out;S.auto=JSON.stringify(out);save();render();
+    if(!out.length)return;const o=S.stops[0];if(justClocked())Object.assign(out[0],{start:o.start,cin:o.cin,tapAt:o.tapAt});S.ok.push(...ok);S.stops=out;S.auto=JSON.stringify(out);save();render();
   }catch(e){}
 }
 async function boot(){
   try{
-    const[c,m]=await Promise.all([call('getLists'),crewCall()]);L={clients:c.clients,trucks:TRUCKS,crew:m.Maintenance.crew,work:m.Maintenance.work,breaks:m.breaks?.length?m.breaks:['0','15','30','45','60']};vendors=c.places;
+    let c,m;try{[c,m]=await Promise.all([call('getLists'),crewCall()]);put(KEY+'.lists',[c,m])}catch(e){const o=get(KEY+'.lists');if(!o)throw e;[c,m]=o}L={clients:c.clients,trucks:TRUCKS,crew:m.Maintenance.crew,work:m.Maintenance.work,breaks:m.breaks?.length?m.breaks:['0','15','30','45','60']};vendors=c.places;
     const o=get(KEY);S=o?.stops?.length?{...fresh(),...o,stops:o.stops.map(j=>j.kind==='rent'?stop(''):({...stop(''),...j}))}:fresh();
-    if(S.date<today()&&!S.workSent&&untouched()){S.date=today();S.auto='';S.stops=[stop('')]}
+    S.stops.forEach((j,n)=>{if(j.kind==='pick'&&!filled(j).length&&j.items)j.lines=[{what:j.items.replace(/\s*\n+\s*/g,', '),client:j.client||STOCK}];j.typing=false});
+    if(S.date<today()&&blank()){S.date=today();S.auto='';S.stops=[stop('')]}
     /* A schedule link says whose it is. */
     let who='';try{who=new URLSearchParams(location.search).get('who')||''}catch(e){}
     const me=PEOPLE.find(n=>short(n)===who);if(me&&!S.who)S.who=me;
