@@ -67,7 +67,7 @@ function job(j){
 }
 function show(d,note){
   var t=ymd(),jobs=only?d.jobs.filter(function(j){return j.date===only}):d.jobs,now=jobs.filter(function(j){return j.date===t}),next=jobs.filter(function(j){return j.date>t}).sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0}),h='',cur='';
-  $('crew').textContent=d.crew;var own={'Brian A':'brian.html?','Billy H':'billy.html?','Dani G':'dani-jason.html?who=Dani%20G&','Jason S':'dani-jason.html?who=Jason%20S&','Jason':'dani-jason.html?who=Jason%20S&'}[d.crew];document.querySelector('a.report').href='https://texzen6383.github.io/Crew-report/'+(own||(d.kind==='maintenance'?'?crew=Maintenance&':'?crew=Landscape&driver='+encodeURIComponent(d.crew)+'&'))+'c='+encodeURIComponent(code);document.title=d.crew+' Schedule';
+  $('crew').textContent=d.crew;var own={'Brian A':'brian.html?','Billy H':'billy.html?','Dani G':'dani-jason.html?who=Dani%20G&','Dani':'dani-jason.html?who=Dani%20G&','Jason S':'dani-jason.html?who=Jason%20S&','Jason':'dani-jason.html?who=Jason%20S&'}[d.crew];document.querySelector('a.report').href='https://texzen6383.github.io/Crew-report/'+(own||(d.kind==='maintenance'?'?crew=Maintenance&':'?crew=Landscape&driver='+encodeURIComponent(d.crew)+'&'))+'c='+encodeURIComponent(code);document.title=d.crew+' Schedule';
   /* With nothing on today, the page leads with the next day that has work. */
   var lead=only?only:now.length||!next.length?t:next[0].date,tm=new Date();tm.setDate(tm.getDate()+1);
   var tom=new Date(tm-tm.getTimezoneOffset()*6e4).toISOString().slice(0,10);
