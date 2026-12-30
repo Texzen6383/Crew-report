@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Landscape Schedule</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef1ec;--card:#fff;--ink:#16201a;--mute:#5b6a60;--line:#d5ddd6;--green:#2e6a3a;--num:#2e6a3a;--orange:#e8772e;--red:#b3261e}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1712;--card:#18231c;--ink:#e9efe9;--mute:#9fb0a4;--line:#2c3a31;--num:#9fdcb2;--red:#ff9d90}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:40px}
+header{background:var(--green);color:#fff;padding:22px max(5vw,16px) 56px}
+header h1{font:700 clamp(32px,8vw,46px)/1.05 "Barlow Condensed",sans-serif;margin:0 0 4px}
+header p{margin:0;opacity:.9;font-size:16px}
+#crew{font-weight:600;font-size:18px;margin-bottom:8px;opacity:1}
+main{max-width:640px;margin:-40px auto 0;padding:0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 16px;margin-bottom:14px}
+.msg{padding:28px 16px;text-align:center;color:var(--mute)}
+.note{padding:10px 16px;color:var(--red);font-weight:600;font-size:15px}
+h2{font:700 26px/1.1 "Barlow Condensed",sans-serif;margin:26px 4px 10px}h3{font:700 26px/1.1 "Barlow Condensed",sans-serif;margin:0}
+.job{padding:16px}.job p{margin:2px 0 12px;color:var(--mute)}dl{margin:14px 0 0}dt{font-weight:600;font-size:15px;color:var(--mute)}dd{margin:0 0 12px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:17px}dd:last-child{margin:0}dd.w{font-weight:600;font-size:18px}
+ol{list-style:none;margin:0;padding:0}
+li{display:grid;grid-template-columns:32px 1fr auto;gap:8px;align-items:center;padding:16px 0;border-bottom:1px solid var(--line)}
+li:last-child{border:0}
+li>b{font:700 32px/1 "Barlow Condensed",sans-serif;color:var(--num)}
+strong{display:block;font-size:18px;font-weight:600;line-height:1.25}
+small{display:block;color:var(--mute);font-size:15px}
+small.job{color:var(--ink);font-weight:500}
+a.btn,button{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 18px;border:0;border-radius:10px;background:var(--orange);color:#1d0f04;font:600 16px Barlow,sans-serif;text-decoration:none;cursor:pointer}
+a.report{display:flex;background:none;border:1.5px solid var(--line);color:var(--ink)}
+a:focus-visible,button:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+</style>
+</head>
+<body>
+<header><p id="crew">Crew Schedule</p><h1 id="day">Loading…</h1><p id="sub"></p></header>
+<main><div id="app"><div class="card msg">Getting your jobs…</div></div>
+<a class="btn report" href="https://texzen6383.github.io/Crew-report/?crew=Landscape">Fill in the end-of-day report</a></main>
+<script>
+(function(){
+var API='https://script.google.com/macros/s/AKfycby5NDWarDzGNzrQLLgj7qQ_bnVxR_XiSXjORTbz8MaWZq0EGtX7RlWgU4aZRJ4tiukH4Q/exec';
+var $=function(id){return document.getElementById(id)};
+var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var code='';try{code=new URLSearchParams(location.search).get('c')||''}catch(e){}
+var KEY='landSchedule.'+code,shown='',last=0;
+function ymd(){var d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)}
+function saved(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
+function keep(d){try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}}
+function when(s){var p=s.split('-').map(Number);return new Date(p[0],p[1]-1,p[2]).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})}
+function job(j){
+  var row=function(l,v,c){return v?'<dt>'+l+'</dt><dd'+(c?' class="w"':'')+'>'+esc(v)+'</dd>':''};
+  return '<div class="card job"><h3>'+esc(j.client)+'</h3><p>'+esc(j.address||'No address yet. Ask the office.')+'</p>'+
+    (j.address?'<a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(j.address)+'">Map</a>':'')+
+    '<dl>'+row('Work today',j.work||'Not filled in yet. Ask the office.',1).replace('Work today',j.date===ymd()?'Work today':'Work that day')+row('Truck',j.truck)+row('Materials and plants to bring',j.materials)+row('Equipment and rentals',j.equipment)+row('Crew',j.people)+'</dl></div>';
+}
+function show(d,note){
+  var t=ymd(),now=d.jobs.filter(function(j){return j.date===t}),next=d.jobs.filter(function(j){return j.date>t}).sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0}),h='',cur='';
+  $('crew').textContent=d.crew;document.title=d.crew+' Schedule';$('day').textContent='Today';$('sub').textContent=when(t);
+  next.forEach(function(j){if(j.date!==cur){cur=j.date;h+='<h2>'+esc(when(cur))+'</h2>'}h+=job(j)});
+  $('app').innerHTML=(note?'<div class="card note">'+esc(note)+'</div>':'')+(now.length?now.map(job).join(''):'<div class="card msg">Nothing scheduled today.</div>')+h;
+  shown=t;
+}
+function fail(title,msg,retry){
+  $('day').textContent=title;$('sub').textContent='';shown='';
+  $('app').innerHTML='<div class="card msg">'+esc(msg)+(retry?'<br><br><button type="button" id="again">Try again</button>':'')+'</div>';
+  if(retry)$('again').onclick=load;
+}
+function load(){
+  last=Date.now();
+  if(!code)return fail('Link not complete','Open the full link the office sent you.');
+  fetch(API+'?action=crew&code='+encodeURIComponent(code)+'&t='+Date.now(),{credentials:'omit',redirect:'follow'})
+    .then(function(r){if(!r.ok)throw new Error();return r.json()})
+    .then(function(r){
+      if(!r.ok){try{localStorage.removeItem(KEY)}catch(e){}return fail('Can’t show the list',r.error||'Ask the office.',true)}
+      keep(r.data);show(r.data);
+    },function(){
+      var d=saved();
+      if(d&&d.jobs.some(function(j){return j.date>=ymd()}))show(d,'No signal. This is the last list your phone loaded, so it may have changed.');
+      else fail('No signal','Couldn’t load the schedule. Check your signal and try again.',true);
+    });
+}
+/* Reopening the page later in the day picks up changes. */
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&(Date.now()-last>3e5||shown<ymd()))load()});
+load();
+})();
+</script>
+</body>
+</html>
