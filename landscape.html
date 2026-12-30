@@ -58,7 +58,7 @@ function job(j){
 }
 function show(d,note){
   var t=ymd(),now=d.jobs.filter(function(j){return j.date===t}),next=d.jobs.filter(function(j){return j.date>t}).sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0}),h='',cur='';
-  $('crew').textContent=d.crew;document.title=d.crew+' Schedule';$('day').textContent='Today';$('sub').textContent=when(t);
+  $('crew').textContent=d.crew;if(d.crew==='Brian A')document.querySelector('a.report').href='https://texzen6383.github.io/Crew-report/brian.html';document.title=d.crew+' Schedule';$('day').textContent='Today';$('sub').textContent=when(t);
   next.forEach(function(j){if(j.date!==cur){cur=j.date;h+='<h2>'+esc(when(cur))+'</h2>'}h+=job(j)});
   $('app').innerHTML=(note?'<div class="card note">'+esc(note)+'</div>':'')+(now.length?now.map(job).join(''):'<div class="card msg">Nothing scheduled today.</div>')+h;
   shown=t;

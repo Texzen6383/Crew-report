@@ -112,7 +112,7 @@ const shops=k=>vendors.filter(v=>(v.type||'vendor')===T[k]?.list).sort((a,b)=>co
 const isPlace=(n,k)=>S.ok.includes(k+'@'+n)||shops(k).includes(n)||sites(k).includes(n)||!!T[k]?.top?.includes(n);
 const gets=j=>j.kind!=='rent'||j.sub!=='out',leaves=j=>j.kind==='rent'&&j.sub!=='in';
 const T={pick:{n:'Pickup',list:'vendor',where:'Vendor or store',ph:'Pick or type a vendor',job:'Which job is it for?',what:'What did you pick up?',eg:'10 bags of mulch',egs:{plant:'6 live oaks, 15 gal',other:'2 irrigation valves'},ask:'What kind of pickup?',subs:{material:'Material pickup',plant:'Plant pickup',other:'Other pickup'},pic:'Receipt',did:'Picked up at ',add:'New vendor? Add',none:'No vendors on the list yet. Type the name to add one.',need:'the vendor'},
-drop:{n:'Drop-off',sites:true,where:'Job site or yard',ph:'Pick a job site or the yard',what:'What did you drop off?',eg:'10 bags of mulch',pic:'Photo',did:'Dropped off at ',add:'Not on the list? Use',need:'the job site or yard'},
+drop:{n:'Drop-off',sites:true,where:'Job site or yard',ph:'Pick a job site or the yard',what:'What did you drop off?',eg:'10 bags of mulch',pic:'Photo',did:'Dropped off at ',add:'New client? Use',need:'the job site or yard'},
 dump:{n:'Dump',list:'dump',where:'Dump site',ph:'Pick or type the dump site',job:'Which job did it come from?',what:'What did you dump?',eg:'1 trailer of brush',pic:'Dump ticket',did:'Dumped at ',add:'New dump site? Add',none:'No dump sites on the list yet. Type the name to add one.',need:'the dump site'},
 rent:{n:'Rental equipment',list:'rental',where:'Rental company',ph:'Pick or type the rental company',job:'Which job is it for?',what:'What equipment did you pick up?',what2:'What equipment did you drop off?',eg:'Mini excavator with 12 in. bucket',eg2:'Skid steer, returned full of fuel',pic:'Rental paperwork',add:'New rental company? Add',need:'the rental company',ask:'Pickup or drop-off?',subs:{in:'Rental pickup',out:'Rental drop-off',both:'Both pickup and drop-off'}}};
 T.rent.other=true;
@@ -161,14 +161,18 @@ function options(f,q,i){
 }
 function list(el,q){
   const f=el.dataset.pick,b=$(f+'L'+el.dataset.i),m=options(f,q,el.dataset.i),t=q.trim(),k=f==='place'?T[key(S.stops[el.dataset.i])]:null;
-  let g='';b.innerHTML=m.map(n=>{const c=k?.list==='rental'?coOf(n)||'Not listed':k?.other&&n===OTHER?'Not listed':'',top=c!==g?`<p>${esc(c)}</p>`:'';g=c;return top+`<button type="button" role="option" data-val="${esc(n)}">${esc(n)}</button>`}).join('')+(t&&!m.some(n=>plain(n)===plain(t))?`<button type="button" role="option" class="own" data-own="1">${k?k.add:'Not on the list? Use'} “${esc(t)}”</button>`:'');
+  let g='';b.innerHTML=(t&&!m.some(n=>plain(n)===plain(t))?`<button type="button" role="option" class="own" data-own="1">${k?k.add:'New client? Use'} “${esc(t)}”</button>`:'')+m.map(n=>{const c=k?.list==='rental'?coOf(n)||'Not listed':k?.other&&n===OTHER?'Not listed':'',top=c!==g?`<p>${esc(c)}</p>`:'';g=c;return top+`<button type="button" role="option" data-val="${esc(n)}">${esc(n)}</button>`}).join('');
   if(k?.none&&!b.innerHTML)b.innerHTML=`<p>${k.none}</p>`;b.hidden=!b.innerHTML;b.scrollTop=0;el.setAttribute('aria-expanded',!b.hidden);
 }
+/* Uses a name as typed. A new vendor, nursery, dump site or rental company also joins the shared list. */
+function useTyped(el){const v=el.value.trim(),i=+el.dataset.i,f=el.dataset.pick;if(f==='place'){const k=key(S.stops[i]);S.ok.push(k+'@'+v);if(T[k].list)addPlace(v,T[k].list).catch(()=>{})}else S.ok.push(v);hide(el);setPick(f,i,v)}
+/* A client nobody has typed before is taken as is. Near matches still wait for a tap, so a half-typed name isn't saved. */
+const brandNew=el=>{const f=el.dataset.pick,i=+el.dataset.i;return el.value.trim().length>2&&!(f==='place'&&T[key(S.stops[i])].list)&&!options(f,el.value,i).length};
 function hide(el){const b=$(el.dataset.pick+'L'+el.dataset.i);if(b)b.hidden=true;el.setAttribute('aria-expanded','false')}
 function setPick(f,i,v){const j=S.stops[i];j[f]=v;$(f+i).value=v;save();if(f==='place'&&T[key(j)].other){render();if(v===OTHER)$('other'+i).focus()}else check()}
 document.addEventListener('focusin',e=>{const t=e.target;if(S&&t.dataset?.pick){if(t.value)t.select();list(t,'')}});
-document.addEventListener('focusout',e=>{const t=e.target;if(!S||!t.dataset?.pick)return;setTimeout(()=>{if(!t.isConnected||document.activeElement===t)return;const f=t.dataset.pick;if(t.value.trim()&&!(f==='client'?known(t.value):isPlace(t.value,key(S.stops[t.dataset.i])))){const x=options(f,'',t.dataset.i).filter(n=>plain(n)===plain(t.value));if(x.length!==1)return;setPick(f,+t.dataset.i,x[0])}hide(t)},300)});
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset?.pick){e.preventDefault();const m=options(e.target.dataset.pick,e.target.value,e.target.dataset.i);if(e.target.value.trim()&&m.length===1)setPick(e.target.dataset.pick,+e.target.dataset.i,m[0]);e.target.blur()}});
+document.addEventListener('focusout',e=>{const t=e.target;if(!S||!t.dataset?.pick)return;setTimeout(()=>{if(!t.isConnected||document.activeElement===t)return;const f=t.dataset.pick;if(t.value.trim()&&!(f==='client'?known(t.value):isPlace(t.value,key(S.stops[t.dataset.i])))){const x=options(f,'',t.dataset.i).filter(n=>plain(n)===plain(t.value));if(x.length===1)setPick(f,+t.dataset.i,x[0]);else if(brandNew(t))useTyped(t);else return}hide(t)},300)});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset?.pick){e.preventDefault();const m=options(e.target.dataset.pick,e.target.value,e.target.dataset.i);if(e.target.value.trim()&&m.length===1)setPick(e.target.dataset.pick,+e.target.dataset.i,m[0]);else if(brandNew(e.target))useTyped(e.target);e.target.blur()}});
 document.addEventListener('input',e=>{const t=e.target,d=t.dataset;if(!S)return;if(t.id==='date')S.date=t.value;else if(d.pick){S.stops[d.i][d.pick]=t.value;list(t,t.value)}else if(d.f)S.stops[d.i][d.f]=t.value;else return;save();check()});
 document.addEventListener('change',e=>{const t=e.target;if(!S)return;if(t.id==='truck'){S.truck=t.value;save();check()}if(t.dataset.kind!==undefined){const j=S.stops[+t.dataset.kind];j.kind=t.value;j.sub='';if(j.place&&!isPlace(j.place,key(j)))j.place='';if(!T[j.kind]?.job)j.client='';save();render();$((T[j.kind]?.subs?'sub':'kind')+t.dataset.kind).focus()}if(t.dataset.sub!==undefined){const j=S.stops[+t.dataset.sub];j.sub=t.value;if(j.place&&!isPlace(j.place,key(j)))j.place='';save();render();$('sub'+t.dataset.sub).focus()}if(t.dataset.photo!==undefined)upload([...t.files],S.stops[+t.dataset.photo])});
 /* Shrinks a photo before it's sent, and keeps a tiny copy to show on this page. */
@@ -189,7 +193,7 @@ $('send').addEventListener('click',async()=>{
 $('again').addEventListener('click',()=>{$('done').classList.remove('on');scrollTo(0,0)});
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||!S)return;const d=b.dataset;
-  if(d.val!==undefined||d.own){const el=b.parentElement.previousElementSibling,v=d.own?el.value.trim():d.val;if(d.own&&el.dataset.pick==='place'){const k=key(S.stops[el.dataset.i]);S.ok.push(k+'@'+v);if(T[k].list)addPlace(v,T[k].list).catch(()=>{})}else if(d.own)S.ok.push(v);hide(el);el.blur();setPick(el.dataset.pick,+el.dataset.i,v)}
+  if(d.val!==undefined||d.own){const el=b.parentElement.previousElementSibling,v=d.val;el.blur();if(d.own)useTyped(el);else{hide(el);setPick(el.dataset.pick,+el.dataset.i,v)}}
   else if(b.id==='addStop'){S.stops.push(stop(''));save();render();$('kind'+(S.stops.length-1)).focus()}
   else if(d.del!==undefined){if(!d.sure){d.sure=1;b.textContent='Tap again';return}S.stops.splice(+d.del,1);save();render()}
   else if(d.unpic){const j=S.stops[+d.i];j.pics.splice(+d.unpic,1);save();render()}
