@@ -43,9 +43,8 @@ footer{padding-block:28px 40px;color:var(--mute);font-size:15px}footer a{color:i
 <body>
 <nav class="in" id="home"><h1>What do you want to open?</h1>
 <a class="bill" href="https://claude.ai/artifact/6LHwjEy3aHiyLv9Z41VHTe"><b>Billing review</b><span>Check and approve visits. Opens in Claude.</span></a>
-<a data-v="maintenance"><b>Maintenance schedule</b><span>See the next 7 days, no login needed</span></a>
-<a class="bill" href="https://claude.ai/artifact/5mRtWUpmg1eYomjrEQTEpo"><b>Maintenance master schedule</b><span>Plan weeks ahead and make changes. Opens in Claude.</span></a>
-<a data-v="landscape"><b>Landscape schedule</b><span>See the next 7 days, no login needed</span></a></nav>
+<a id="mast"><b>Maintenance schedule</b><span>Plan weeks ahead and make changes</span></a>
+<a data-v="landscape"><b>Landscape schedule</b><span>See the next 7 days</span></a></nav>
 <div id="sched" hidden><header><div class="in">
 <div class="top"><button id="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Menu</button><b id="name"></b></div>
 <div class="when"><h1 id="title">Schedules</h1><div><button id="prev" aria-label="Previous day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 5l-7 7 7 7"/></svg></button><button id="next" aria-label="Next day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 5l7 7-7 7"/></svg></button></div></div>
@@ -53,8 +52,8 @@ footer{padding-block:28px 40px;color:var(--mute);font-size:15px}footer a{color:i
 </div></header>
 <main class="in"><div id="list"></div>
 <footer><p id="fresh" role="status" style="margin:0 0 10px"></p><button id="again">Refresh</button>
-<p style="margin:18px 0 0">Tap a crew for addresses, maps and job details. This page is for looking only. To change a schedule, open it in Claude:</p>
-<a id="chm" href="https://claude.ai/artifact/5mRtWUpmg1eYomjrEQTEpo">Open the master schedule</a><a id="chl" href="https://claude.ai/artifact/CACtch17arvetZdFJhCmqT">Change landscape</a></footer></main></div>
+<p style="margin:18px 0 0">Tap a crew for addresses, maps and job details. This page is for looking only. To make changes:</p>
+<a id="chm">Change maintenance</a><a id="chl" href="https://claude.ai/artifact/CACtch17arvetZdFJhCmqT">Change landscape in Claude</a></footer></main></div>
 <dialog id="dlg" aria-labelledby="dt"><div class="dh"><div><h2 id="dt"></h2><p id="dd"></p></div><button id="shut">Close</button></div><ol id="dl"></ol></dialog>
 <script>
 (function(){
@@ -83,6 +82,7 @@ function draw(){
   var t=ymd();if(!S.day||S.day<t||S.day>ymd(6))S.day=t;
   $('home').hidden=!!S.tab;$('sched').hidden=!S.tab;document.title=NAME[S.tab]||'Office';
   [].forEach.call(document.querySelectorAll('#home [data-v]'),function(a){a.href=to(a.dataset.v)});
+  $('mast').href=$('chm').href='master.html'+to('');
   if(!S.tab)return;$('name').textContent=NAME[S.tab];$('chm').hidden=S.tab==='landscape';$('chl').hidden=S.tab==='maintenance';
   $('title').textContent=(S.day===t?'Today, ':S.day===ymd(1)?'Tomorrow, ':fmt(S.day,{weekday:'long'})+', ')+fmt(S.day,{month:'short',day:'numeric'});
   $('days').innerHTML=[0,1,2,3,4,5,6].map(function(n){var d=ymd(n);return '<button data-day="'+d+'" aria-pressed="'+(d===S.day)+'" aria-label="'+fmt(d,{weekday:'long',month:'long',day:'numeric'})+'">'+fmt(d,{weekday:'short'})+'<b>'+date(d).getDate()+'</b></button>'}).join('');

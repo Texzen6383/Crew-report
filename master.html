@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Maintenance">
+<title>Maintenance schedule</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--ink:#16201a;--mute:#56655b;--line:#d5ddd6;--soft:#eef4ee;--go:#1f4a2f;--warn:#a3261a;--hot:#e8772e}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#101a14;--ink:#eaf1eb;--mute:#a3b5a8;--line:#2f4036;--soft:#1a2920;--go:#8fd6a5;--warn:#ff9d90}}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 Barlow,system-ui,sans-serif;overflow-x:clip}
+.in{max-width:1240px;margin:0 auto;padding-inline:14px}
+h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+button,input,select{font:inherit;color:inherit}button{border:0;background:none;min-height:42px;border-radius:8px;cursor:pointer;font-weight:600}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+header{background:#1f4a2f;color:#fff;padding-block:10px}
+header button{background:#ffffff1f;padding:0 12px;font-size:16px}header [aria-pressed=true]{background:#fff;color:#1f4a2f}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.row+.row{margin-top:8px}.row h1{font-size:25px;margin-right:auto}header .row:not(#crews){flex-wrap:nowrap}header .row button{white-space:nowrap}#prev,#next{width:42px;padding:0;font-size:22px}
+#home{text-decoration:none;color:#fff;background:#ffffff1f;border-radius:8px;min-height:42px;display:inline-flex;align-items:center;padding:0 12px;font-weight:600;font-size:16px}
+.wk{padding-top:18px}.wk h2{font-size:26px;border-bottom:3px solid var(--go);padding-bottom:6px}
+.md{display:grid;grid-template-columns:50px 1fr 44px;gap:8px;border-bottom:1px solid var(--line);padding:8px 0}.md.now{background:var(--soft)}
+.dn{font-size:14px;color:var(--mute);line-height:1.15;padding:2px 0 0 4px}.dn b{display:block;font:700 24px/1 "Barlow Condensed",sans-serif;color:var(--go)}
+.cb+.cb{margin-top:14px;padding-top:12px;border-top:2px solid var(--line)}.cb h3{font:700 17px/1.2 Barlow,sans-serif;color:var(--go);margin:4px 0 2px}
+.vs{display:block;width:100%;text-align:left;min-height:38px;padding:6px 0;font-weight:500;line-height:1.25;border-radius:4px}.vs small{display:block;color:var(--mute);font-weight:400;font-size:14px}
+.plus{font-size:28px;line-height:1;color:var(--go);align-self:start}.msg{color:var(--mute);margin:0;padding:8px 0;font-size:15px}.big{padding:32px 0;font-size:17px}
+@media(min-width:900px){.mg{display:grid;grid-template-columns:repeat(6,1fr);gap:0 10px}.md{display:block;border:0;border-right:1px solid var(--line);padding:8px 8px 8px 0}.md:last-child{border:0}.plus{width:100%;text-align:left;padding-left:4px}}
+.btn{padding:0 18px;background:var(--soft);min-height:48px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:var(--ink);font-weight:600;border-radius:8px}.btn.main{background:var(--hot);color:#1d0f04}.btn.bad{color:var(--warn)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-block:22px 48px}.bar p{margin:0;color:var(--mute);font-size:15px;flex-basis:100%}
+dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:640px;max-height:92dvh;border-radius:16px 16px 0 0;background:var(--bg);color:var(--ink);overflow-y:auto}dialog::backdrop{background:#0009}html:has(dialog[open]){overflow:hidden}
+form{padding:18px 16px calc(22px + env(safe-area-inset-bottom))}form h2{font-size:30px;padding-right:80px}.shut{position:absolute;right:12px;top:14px;background:var(--soft);padding:0 14px}
+.sub{margin:4px 0 0;color:var(--mute)}label{display:block;font-weight:600;font-size:15px;margin-top:14px}
+input,select{display:block;width:100%;margin-top:4px;min-height:48px;padding:8px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);font-weight:400;font-size:17px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+fieldset{border:0;margin:14px 0 0;padding:0}legend{font-weight:600;font-size:15px;padding:0}fieldset label{display:flex;align-items:center;gap:10px;margin:2px 0 0;font-weight:400;font-size:17px;min-height:42px}fieldset input{width:22px;height:22px;min-height:0;margin:0;flex:none}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}.err{color:var(--warn);font-weight:600;margin:14px 0 0}.err:empty{display:none}
+#toast{position:fixed;left:16px;right:16px;bottom:20px;margin:auto;max-width:420px;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:8px;text-align:center;z-index:2}
+</style>
+</head>
+<body>
+<header><div class="in"><div class="row"><a id="home" href="schedules.html">Menu</a><h1>Maintenance schedule</h1></div>
+<div class="row" id="crews"></div>
+<div class="row"><h1 id="title"></h1><button id="prev" aria-label="Previous week">&#8249;</button><button id="now">Today</button><button id="next" aria-label="Next week">&#8250;</button></div></div></header>
+<main class="in"><div id="list"></div><div class="bar"><button class="btn main" id="undo" hidden>Undo last change</button><button class="btn" id="again">Refresh</button><p id="fresh" role="status"></p></div></main>
+<dialog id="dlg" aria-labelledby="dt"><form id="f" novalidate></form></dialog><datalist id="names"></datalist>
+<div id="toast" role="status" hidden></div>
+<script>
+(()=>{
+/* The crew codes come from the office link, after the #, and are never in this file. */
+const API='https://script.google.com/macros/s/AKfycbyHgKO6bzT2gT5L18wDy5o3hq8AuLq_Kh8ivMKmoEKK2jMLrikVoDQJIBEC09gmBX_7hw/exec';
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const DAY=864e5,DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],FULL=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const EVERY=[[1,'Every week'],[2,'Every 2 weeks'],[3,'Every 3 weeks'],[4,'Every 4 weeks'],[13,'Every 3 months'],[26,'Twice a year'],[52,'Once a year'],[0,'Just once']],everyName=n=>(EVERY.find(e=>e[0]===n)||[0,`Every ${n} weeks`])[1];
+/* Dates are whole days, kept as UTC midnights so clocks changing never moves a stop. */
+const parse=s=>{const[y,m,d]=String(s).split('-').map(Number);return Date.UTC(y,m-1,d)},iso=t=>new Date(t).toISOString().slice(0,10),dow=t=>new Date(t).getUTCDay(),monday=t=>t-((dow(t)+6)%7)*DAY;
+const today=()=>{const d=new Date();return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())},nice=t=>new Date(t).toLocaleDateString('en-US',{timeZone:'UTC',month:'short',day:'numeric'});
+const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const start=()=>{const t=today();return monday(dow(t)===0?t+DAY:t)};
+const S={stops:null,crews:[],clients:new Map(),crew:read('officeMaster.crew')||'',from:start(),undo:null,busy:false,err:'',codes:[]};
+function codes(){
+  const q=new URLSearchParams(location.hash.slice(1)),out=['m','l'].flatMap(k=>(q.get(k)||'').split(',').filter(c=>/^[a-z0-9-]{8,60}$/i.test(c)));
+  return out.length?out:(read('officeSchedules.codes')||[]).map(c=>c.code);
+}
+async function call(action,more){
+  let r;try{const q=await fetch(API,{method:'POST',credentials:'omit',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,codes:S.codes,...more})});if(!q.ok)throw 0;r=await q.json()}catch(e){const x=new Error('Couldn’t reach the schedule. Check your signal and try again.');x.net=true;throw x}
+  if(!r.ok)throw new Error(r.error||'Try again.');return r.data;
+}
+function take(d){S.stops=d.stops;S.crews=d.crews;S.clients=new Map(d.clients);S.err='';if(S.crew&&!S.crews.includes(S.crew))S.crew='';$('names').innerHTML=d.clients.map(c=>`<option value="${esc(c[0])}">`).join('');$('fresh').textContent='Up to date as of '+new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+'. Changes save right away and show on the crews’ links.'}
+async function load(){
+  if(S.busy)return;S.busy=true;$('fresh').textContent='Getting the latest schedule…';
+  try{take(await call('load'))}catch(e){S.err=e.message;$('fresh').textContent=S.stops?e.message:''}
+  S.busy=false;draw();
+}
+const due=(s,t)=>{if(!s.start||dow(parse(s.start))!==dow(t)||(s.end&&iso(t)>s.end)||(s.skip||[]).includes(iso(t)))return false;const k=Math.round((monday(t)-monday(parse(s.start)))/(7*DAY));return s.every?k>=0&&k%s.every===0:k===0};
+const byOrder=(a,b)=>a.order-b.order||(a.id<b.id?-1:1),on=(c,t)=>S.stops.filter(s=>s.crew===c&&due(s,t)).sort(byOrder);
+function draw(){
+  const m=S.from,who=S.crew?[S.crew]:S.crews;$('title').textContent=nice(m)+' to '+nice(m+26*DAY);
+  $('crews').innerHTML=S.stops?`<button data-crew="" aria-pressed="${!S.crew}">All crews</button>`+S.crews.map(c=>`<button data-crew="${esc(c)}" aria-pressed="${c===S.crew}">${esc(c)}</button>`).join(''):'';
+  $('undo').hidden=!S.undo;
+  if(!S.stops){$('list').innerHTML=`<p class="msg big">${esc(S.err||'Loading the schedule…')}</p>`;return}
+  const day=t=>{
+    const L=who.map(c=>[c,on(c,t)]).filter(x=>x[1].length);if(dow(t)===6&&!L.length&&innerWidth<900)return'';
+    return`<div class="md${t===today()?' now':''}"><div class="dn">${DN[dow(t)]}<b>${new Date(t).getUTCDate()}</b></div><div>${L.length?L.map(([c,l])=>`<div class="cb">${S.crew?'':`<h3>${esc(c)}</h3>`}${l.map(s=>`<button class="vs" data-id="${esc(s.id)}" data-t="${t}">${esc(s.client)}${s.task?`<small>${esc(s.task)}</small>`:''}${s.every?'':'<small>One time</small>'}</button>`).join('')}</div>`).join(''):'<p class="msg">Nothing scheduled</p>'}</div><button class="plus" data-add="${t}" aria-label="Add a stop on ${FULL[dow(t)]} ${nice(t)}">+</button></div>`};
+  $('list').innerHTML=[0,1,2,3].map(w=>`<section class="wk"><h2>Week of ${nice(m+w*7*DAY)}</h2><div class="mg">${[0,1,2,3,4,5].map(i=>day(m+(w*7+i)*DAY)).join('')}</div></section>`).join('');
+}
+function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,3500)}
+const err=m=>{$('err').textContent=m||'';if(m)$('err').scrollIntoView({block:'nearest'})},opt=(v,l,x)=>`<option value="${esc(v)}" ${x?'selected':''}>${esc(l)}</option>`;
+/* One form for adding and changing. cur is the stop and the day it was opened from. */
+let cur=null;
+function open(s,t){
+  cur={s,t};const every=s?s.every:1,known=EVERY.some(e=>e[0]===every)?EVERY:[...EVERY,[every,everyName(every)]],n=s?on(s.crew,t):[],i=n.indexOf(s);
+  $('f').innerHTML=`<button type="button" class="shut" data-shut>Close</button><h2 id="dt">${s?esc(s.client):'Add a stop'}</h2><p class="sub">${FULL[dow(t)]}, ${nice(t)}${s?'. '+esc(everyName(every))+(s.end?' until '+nice(parse(s.end)):'')+'.':''}</p>${s&&s.address?`<p class="sub">${esc(s.address)}</p>`:''}
+  ${s?'':`<label>Client<input id="vClient" list="names" autocomplete="off" placeholder="Start typing a name"></label><label id="vAddrL" hidden>New client. What’s the address?<input id="vAddr" autocomplete="off" maxlength="200"></label>`}
+  <div class="two"><label>${s?'Date':'First day'}<input id="vDate" type="date" value="${iso(t)}"></label><label>Crew<select id="vCrew">${S.crews.map(c=>opt(c,c,c===(s?s.crew:S.crew||S.crews[0]))).join('')}</select></label></div>
+  ${s&&every?`<fieldset><legend>Change</legend><label><input type="radio" name="vs" value="one" checked>Just this visit</label><label><input type="radio" name="vs" id="vLater" value="later">This and every visit after it</label></fieldset>`:''}
+  <label id="vEveryL" ${s&&every?'hidden':''}>How often<select id="vEvery">${known.map(([v,l])=>opt(v,l,v===every)).join('')}</select></label>
+  <label>Job (optional)<input id="vTask" maxlength="200" autocomplete="off" value="${esc(s?s.task:'')}" placeholder="Install new plants"></label>
+  <p class="err" id="err" role="alert"></p>
+  <div class="acts"><button class="btn main" id="ok">${s?'Save':'Add stop'}</button>${s?`<button type="button" class="btn bad" id="del">${every?'Skip this visit':'Remove this visit'}</button>`:''}${s&&s.address?`<a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.address)}">Map</a>`:''}</div>
+  ${n.length>1?`<div class="acts"><button type="button" class="btn" data-mv="-1" ${i?'':'disabled'}>Move up</button><button type="button" class="btn" data-mv="1" ${i<n.length-1?'':'disabled'}>Move down</button></div><p class="sub">Moving changes this stop’s place in the day, on every ${FULL[dow(t)]}.</p>`:''}`;
+  $('dlg').showModal();$('dlg').scrollTop=0;
+}
+const later=()=>!cur.s||!cur.s.every||$('vLater').checked,bare=s=>s&&{crew:s.crew,every:s.every,start:s.start,order:s.order,client:s.client,task:s.task||'',skip:s.skip||[],end:s.end||''};
+const mark=s=>s?JSON.stringify([s.crew,s.every,s.start,s.order,s.client,s.task||'',(s.skip||[]).join(),s.end||'']):'',find=id=>S.stops.find(x=>x.id===id)||null,newId=()=>'o'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+/* ops are [id, new version or null]. All of them are saved together or not at all. */
+async function write(ops,ok,undoing){
+  if(S.busy)return;S.busy=true;const b=$('ok'),was=b&&b.textContent;if(b){b.disabled=true;b.textContent='Saving…'}
+  const back=ops.map(([id])=>[id,bare(find(id))]);
+  try{
+    take(await call('save',{ops:ops.map(([id,now])=>({id,was:mark(find(id)),now}))}));S.undo=undoing?null:back;if($('dlg').open)$('dlg').close();draw();toast(ok);
+  }catch(e){
+    const m=e.message;let shown=m;
+    /* With no answer, the change may or may not have been saved, so look before anyone tries again. */
+    if(e.net)shown='No answer came back, so this may not have saved. Close this, tap Refresh and check before you try again.';
+    else try{take(await call('load'));draw()}catch(x){}
+    if($('dlg').open&&$('err'))err(shown);else toast(shown);if(undoing&&!e.net){S.undo=null;draw()}
+  }finally{S.busy=false;if(b&&b.isConnected){b.disabled=false;b.textContent=was}}
+}
+const place=(crew,day,s)=>s&&crew===s.crew&&day===dow(parse(s.start))?s.order:Math.max(0,...S.stops.filter(x=>x.crew===crew&&dow(parse(x.start))===day).map(x=>x.order))+1;
+const isFirst=(s,t)=>{for(let x=t-7*DAY;x>=parse(s.start);x-=7*DAY)if(due(s,x))return false;return true};
+async function submit(){
+  err();if(S.busy)return;const{s:s0,t}=cur,s=s0&&find(s0.id),v=$('vDate').value,crew=$('vCrew').value,task=$('vTask').value.trim();
+  if(s0&&!s)return err('Someone removed this stop. Close this and look again.');
+  if(!v)return err('Pick a date.');const to=parse(v),day=dow(to);if(day===0)return err('Choose a day from Monday to Saturday.');
+  const every=later()?Number($('vEvery').value):0,n={client:s?s.client:'',crew,start:v,every,order:place(crew,day,s),task,skip:[],end:''};
+  if(!s){
+    const typed=$('vClient').value.trim(),hit=[...S.clients.keys()].find(c=>c.toLowerCase()===typed.toLowerCase());if(!typed)return err('Pick a client.');
+    if(hit)n.client=hit;else{
+      if($('vAddrL').hidden){$('vAddrL').hidden=false;$('vAddr').focus();return err('“'+typed+'” isn’t on the client list. Pick a name from the list, or add the address and tap Add stop to make a new client.')}
+      if(!$('vAddr').value.trim())return err('Add the new client’s address.');
+      S.busy=true;$('ok').disabled=true;try{const c=await call('addClient',{name:typed,address:$('vAddr').value.trim()});S.clients.set(c.name,c.address);n.client=c.name}catch(e){return err(e.message)}finally{S.busy=false;$('ok').disabled=false}
+    }
+    return write([[newId(),n]],'Stop added');
+  }
+  if(to===t&&crew===s.crew&&task===(s.task||'')&&(!later()||every===s.every))return err('Nothing was changed.');
+  if(!s.every)return write([[s.id,n]],'Saved');
+  if(!later())return write([[newId(),n],[s.id,{...bare(s),skip:[...s.skip,iso(t)].sort()}]],'Saved for this visit only');
+  if(day===dow(t)&&every===s.every)n.skip=s.skip.filter(x=>x>v);if(every&&s.end&&s.end>=v)n.end=s.end;
+  return isFirst(s,t)?write([[s.id,n]],'Saved for every visit'):write([[newId(),n],[s.id,{...bare(s),end:iso(t-DAY)}]],'Saved from '+nice(to)+' on');
+}
+function drop(b){
+  const{t}=cur,s=find(cur.s.id),l=s&&s.every&&$('vLater').checked;if(!s)return err('Someone already removed this stop.');
+  if(!b.dataset.sure){b.dataset.sure=1;b.textContent=l?'Tap again to stop all of these':'Tap again to '+(s.every?'skip':'remove');return}
+  if(!s.every||(l&&isFirst(s,t)))return write([[s.id,null]],'Removed');
+  return write([[s.id,l?{...bare(s),end:iso(t-DAY)}:{...bare(s),skip:[...s.skip,iso(t)].sort()}]],l?'No more visits from '+nice(t)+' on':'Visit skipped');
+}
+function move(by){
+  const{t}=cur,s=find(cur.s.id);if(!s)return err('Someone already removed this stop.');const vis=on(s.crew,t),other=vis[vis.indexOf(s)+by];if(!other)return;
+  const all=S.stops.filter(x=>x.crew===s.crew&&dow(parse(x.start))===dow(t)).sort(byOrder);all.splice(all.indexOf(s),1);all.splice(all.indexOf(other)+(by>0?1:0),0,s);
+  const ch=all.map((x,k)=>[x,k+1]).filter(([x,k])=>x.order!==k);if(ch.length)write(ch.map(([x,k])=>[x.id,{...bare(x),order:k}]),'Moved');
+}
+document.addEventListener('click',e=>{
+  if(e.target===$('dlg')&&!S.busy)return $('dlg').close();const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if('crew'in d){S.crew=d.crew;put('officeMaster.crew',S.crew);draw()}
+  else if(d.id){const s=find(d.id);if(s)open(s,+d.t)}
+  else if(d.add)open(null,+d.add);
+  else if('shut'in d){if(!S.busy)$('dlg').close()}
+  else if(d.mv)move(+d.mv);
+  else if(b.id==='del')drop(b);
+  else if(b.id==='undo'){const u=S.undo;if(u)write(u,'Change undone',true)}
+  else if(b.id==='again')load();
+  else if(b.id==='prev'||b.id==='next'){S.from+=(b.id==='next'?7:-7)*DAY;draw()}
+  else if(b.id==='now'){S.from=start();draw()}
+});
+$('f').addEventListener('submit',e=>{e.preventDefault();submit()});
+$('f').addEventListener('change',e=>{if(e.target.name==='vs'){const l=later(),b=$('del');$('vEveryL').hidden=!l;delete b.dataset.sure;b.textContent=l?'Stop these visits':'Skip this visit'}});
+$('dlg').addEventListener('cancel',e=>{if(S.busy)e.preventDefault()});
+let seen=Date.now();document.addEventListener('visibilitychange',()=>{if(document.hidden)seen=Date.now();else if(Date.now()-seen>12e4&&!$('dlg').open)load()});
+S.codes=codes();$('home').href='schedules.html'+location.hash.replace(/&?v=[a-z]*/,'');
+if(S.codes.length)load();else{S.err='This link isn’t complete. Open the full office link once, then come back.'}
+draw();
+})();
+</script>
+</body>
+</html>
