@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Landscape">
+<title>Landscape schedule</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101a14);--ink:light-dark(#16201a,#eaf1eb);--mute:light-dark(#56655b,#a3b5a8);--line:light-dark(#dbe2dc,#2b3a30);--soft:light-dark(#eef4ee,#1a2920);--head:light-dark(#1f4a2f,#173824);--go:light-dark(#1f4a2f,#8fd6a5);--hot:#e8772e;--warn:light-dark(#9a4a0c,#ffb27c);--mat:light-dark(#ffe2c2,#4a2c10);--matk:light-dark(#7a3600,#ffc48f);--eq:light-dark(#d3e6fb,#14324f);--eqk:light-dark(#0f427a,#a9d2ff)}
+[hidden]{display:none!important}*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;min-height:44px}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.in{max-width:720px;margin:0 auto;padding-inline:16px}
+header{background:var(--head);color:#fff;padding-block:10px 0}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:10px;font:700 25px/1 "Barlow Condensed",sans-serif}
+#home{font:600 16px Barlow,system-ui,sans-serif;text-decoration:none;color:#fff;background:#ffffff1f;border-radius:8px;min-height:44px;display:inline-flex;align-items:center;padding:0 12px}
+.crews{display:flex;flex-wrap:wrap;gap:6px}.crews button{padding:0 14px;border-radius:8px;font-weight:600;background:#ffffff1f}.crews [aria-pressed=true]{background:#fff;color:#1f4a2f}
+.when{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:14px}.when h1{font-size:clamp(30px,8vw,42px)}.when p{margin:4px 0 0;color:#d5e6da;font-size:15px}
+.nav{display:flex;gap:4px;flex:none}.nav button{min-width:44px;border-radius:8px;background:#ffffff1f;font-weight:600;padding:0 12px}.nav svg{width:20px;height:20px;display:block;margin:auto}
+.days{display:grid;grid-template-columns:repeat(6,1fr);margin-top:12px}.days button{padding:8px 0 10px;color:#d5e6da;font-size:14px;line-height:1.2;border-bottom:4px solid transparent}.days b{display:block;font:700 22px "Barlow Condensed",sans-serif;color:#fff}.days [aria-pressed=true]{border-color:var(--hot);color:#fff}
+.days i{display:block;width:6px;height:6px;border-radius:3px;margin:3px auto 0;background:transparent}.days .has i{background:#8fd6a5}
+details{border:1.5px solid var(--line);border-radius:10px;padding:0 14px;margin-top:10px}details[open]{padding-bottom:16px}summary{cursor:pointer;min-height:48px;display:list-item;padding:11px 0;font-weight:600}.dh{font-size:24px;margin-top:26px}
+.need{border-radius:10px;padding:12px 14px;margin:0 0 10px}.need dt{font:700 21px/1.1 "Barlow Condensed",sans-serif;margin-bottom:4px}.need dd{margin:0;font-size:19px;font-weight:600}.need.m{background:var(--mat)}.need.m dt{color:var(--matk)}.need.e{background:var(--eq)}.need.e dt{color:var(--eqk)}
+#materials,.mat,[data-k=materials]{background:var(--mat);border-color:var(--matk)}#equipment,.eq,[data-k=equipment]{background:var(--eq);border-color:var(--eqk)}
+.match{max-height:264px;overflow:auto;overscroll-behavior:contain;border:1.5px solid var(--line);border-radius:8px;margin-top:6px}.match button{display:block;width:100%;text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);font-weight:600}.match small{display:block;font-weight:400;font-size:15px;color:var(--mute)}.match p{margin:0;padding:12px;color:var(--mute)}
+article{padding:20px 0;border-bottom:1px solid var(--line)}article h2{font-size:28px;overflow-wrap:anywhere}
+.addr{margin:4px 0 0;color:var(--mute)}
+dl{margin:14px 0}dt{font-weight:600;font-size:15px;color:var(--mute)}dd{margin:0 0 10px;white-space:pre-wrap;overflow-wrap:anywhere}dd.w{font-weight:600}.none{color:var(--warn)}
+.bar,.acts{display:flex;flex-wrap:wrap;gap:8px}.bar{padding-block:18px 8px}.acts{margin-top:20px}
+.btn{padding:0 18px;border-radius:8px;font-weight:600;background:var(--soft);min-height:48px}.btn.main{background:var(--hot);color:#1d0f04}.btn.bad{color:light-dark(#a3261a,#ff9d90)}.btn[aria-pressed=true]{background:var(--go);color:var(--bg)}.btn:disabled{opacity:.6}
+.msg{padding:28px 0;color:var(--mute);margin:0}.hint{font-size:15px;color:var(--mute);margin:8px 0 0}.fresh{padding-bottom:40px}
+dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:720px;max-height:92dvh;border-radius:18px 18px 0 0;background:var(--bg);color:var(--ink)}dialog::backdrop{background:#0009}html:has(dialog[open]){overflow:hidden}
+dialog>div{padding:22px 16px calc(24px + env(safe-area-inset-bottom))}dialog h2{font-size:32px;padding-right:52px}.x{position:absolute;right:10px;top:12px;width:44px;font-size:28px;line-height:1}
+label,.lab{display:block;font-weight:600;font-size:15px;margin:16px 0 0}
+input,select,textarea{display:block;width:100%;margin-top:4px;min-height:48px;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);font-size:17px;font-weight:400}textarea{min-height:76px;resize:vertical}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.pick{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.err{background:light-dark(#fdeedd,#3a2614);color:var(--warn);font-weight:600;border-radius:8px;padding:10px 12px;margin:16px 0 0}
+#toast{position:fixed;left:16px;right:16px;bottom:20px;margin:auto;max-width:420px;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:8px;text-align:center;z-index:2}
+</style>
+</head>
+<body>
+<header><div class="in"><div class="top"><a id="home" href="schedules.html">Menu</a>Landscape schedule</div><div class="crews" id="crews"></div>
+<div class="when"><div><h1 id="title"></h1><p id="sub"></p></div><div class="nav"><button id="prev" aria-label="Previous week"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 5l-7 7 7 7"/></svg></button><button id="now">Today</button><button id="next" aria-label="Next week"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 5l7 7-7 7"/></svg></button></div></div>
+<div class="days" id="days"></div></div></header>
+<main class="in"><div id="list"></div><div class="bar" id="bar" hidden><button class="btn main" id="add">Add a job</button><button class="btn main" id="run">Add a run</button><button class="btn" id="undo" hidden>Undo last change</button><button class="btn" id="link">Crew link</button><button class="btn" id="crew">Add a crew</button><button class="btn" id="again">Refresh</button></div><p class="hint fresh" id="fresh" role="status"></p></main>
+<dialog id="dlg" aria-labelledby="dt"><div id="body"></div></dialog><div id="toast" role="status" hidden></div>
+<script>
+{
+/* The crew codes come from the office link, after the #, and are never in this file. */
+const API='https://script.google.com/macros/s/AKfycbyHgKO6bzT2gT5L18wDy5o3hq8AuLq_Kh8ivMKmoEKK2jMLrikVoDQJIBEC09gmBX_7hw/exec';
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const DAY=864e5,DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],FULL=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const SITE='https://texzen6383.github.io/Crew-report/';
+/* These crews have their own page, so a texted link shows their name. A new crew uses the general page. */
+const NAMED={'John V':'john-v','Brian A':'brian-a','Gus P':'gus-p','Billy H':'billy-h','Dani G':'dani-g'},linkFor=c=>SITE+(NAMED[c.name]||'landscape')+'.html?c='+c.code;
+/* Days are kept as UTC midnights so clocks changing never moves a job. */
+const today=()=>{const d=new Date();return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())},dow=t=>new Date(t).getUTCDay(),monday=t=>t-((dow(t)+6)%7)*DAY;
+const iso=t=>new Date(t).toISOString().slice(0,10),uniso=s=>{const[y,m,d]=s.split('-').map(Number);return Date.UTC(y,m-1,d)};
+const toSheet=t=>{const d=new Date(t);return d.getUTCMonth()+1+'/'+d.getUTCDate()+'/'+d.getUTCFullYear()},fromSheet=s=>{const m=/^(\d+)\/(\d+)\/(\d{4})/.exec(s||'');return m?Date.UTC(+m[3],m[1]-1,+m[2]):NaN};
+const nice=t=>new Date(t).toLocaleDateString('en-US',{timeZone:'UTC',month:'short',day:'numeric'}),long=t=>DN[dow(t)]+', '+nice(t);
+const first=()=>{const t=today();return dow(t)===0?t+DAY:t},newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const byName=(a,b)=>a.name.localeCompare(b.name,'en',{sensitivity:'base'});
+const S={crews:[],clients:[],people:[],trucks:[],trailers:[],places:[],rows:[],raw:{},undo:null,codes:[],crew:'',day:first(),loaded:false,err:'',at:0,busy:false};
+let form=null;
+function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,3500)}
+const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+function codes(){
+  const q=new URLSearchParams(location.hash.slice(1)),out=['m','l'].flatMap(k=>(q.get(k)||'').split(',').filter(c=>/^[a-z0-9-]{8,60}$/i.test(c)));
+  return out.length?out:(read('officeSchedules.codes')||[]).map(c=>c.code);
+}
+async function call(action,more){
+  let r;try{const q=await fetch(API,{method:'POST',credentials:'omit',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,codes:S.codes,...more})});if(!q.ok)throw 0;r=await q.json()}catch(e){const x=new Error('Couldn’t reach the schedule. Check your signal, then tap Refresh.');x.net=true;throw x}
+  if(!r.ok)throw new Error(r.error==='Unknown request.'?'The Google script needs its landscape update before this page works.':r.error||'Try again.');return r.data;
+}
+const parse=R=>R.map(r=>({id:r[0]||'',t:fromSheet(r[1]),crew:r[2]||'',client:r[3]||'',address:r[4]||'',work:r[5]||'',materials:r[6]||'',equipment:r[7]||'',people:r[8]||'',job:r[9]||'',truck:r[10]||''})).filter(r=>r.id&&!isNaN(r.t));
+const cells=r=>[r.id,toSheet(r.t),r.crew,r.client,r.address,r.work,r.materials,r.equipment,r.people,r.job,r.truck];
+const on=t=>S.rows.filter(r=>r.crew===S.crew&&r.t===t);
+function draw(){
+  if(!S.crews.some(c=>c.name===S.crew))S.crew=S.crews[0]?.name||'';
+  $('crews').innerHTML=S.crews.map((c,i)=>`<button data-crew="${i}" aria-pressed="${c.name===S.crew}">${esc(c.name)}</button>`).join('');
+  const t=S.day,L=on(t),m=monday(t);$('title').textContent=t===today()?'Today':FULL[dow(t)];$('sub').textContent=nice(t)+(S.loaded?` · ${L.length} ${L.length===1?'stop':'stops'}`:'');
+  $('days').innerHTML=[0,1,2,3,4,5].map(i=>{const d=m+i*DAY,n=on(d).length;return`<button data-day="${d}" class="${n?'has':''}" aria-pressed="${d===t}" aria-label="${FULL[dow(d)]} ${nice(d)}, ${n} ${n===1?'job':'jobs'}">${DN[dow(d)]}<b>${new Date(d).getUTCDate()}</b><i></i></button>`}).join('');
+  const row=(l,v,c)=>v?`<dt>${l}</dt><dd class="${c||''}">${esc(v)}</dd>`:'',need=(k,l,v)=>v?`<div class="need ${k}"><dt>${l}</dt><dd>${esc(v)}</dd></div>`:'',noTruck='<dt>Truck</dt><dd class="none">Not picked yet</dd>';
+  $('list').innerHTML=!S.loaded?`<p class="msg">${esc(S.err||'Loading the schedule…')}</p>`:!L.length?`<p class="msg">Nothing planned for ${esc(S.crew||'this crew')} on ${long(t)}.</p>`:L.map(r=>{
+    const u=asRun(r);
+    if(u)return`<article><h2>${esc(r.client)}</h2>${r.address?`<p class="addr">${esc(r.address)}</p>`:''}<dl>${row('For',u.job,'w')}${row('Notes',u.notes)}${r.truck?row('Truck',r.truck):noTruck}${need(RUNS[u.kind].rent?'e':'m',RUNS[u.kind].what,u.items)}</dl><button class="btn" data-edit="${esc(r.id)}">Edit this run</button></article>`;
+    const js=S.rows.filter(x=>x.job===r.job).map(x=>x.t).sort((a,b)=>a-b),n=js.indexOf(r.t)+1;
+    return`<article><h2>${esc(r.client)}</h2><p class="addr">${esc(r.address||'No address yet')}${js.length>1?` · Day ${n} of ${js.length}`:''}</p><dl>${r.work?row('Work',r.work,'w'):'<dt>Work</dt><dd class="none">Not filled in yet</dd>'}${r.truck?row('Truck',r.truck):noTruck}${row('Crew',r.people)}${need('m','Materials and plants',r.materials)}${need('e','Tools, equipment and rentals',r.equipment)}</dl><button class="btn" data-edit="${esc(r.id)}">Edit this day</button></article>`}).join('');
+  $('bar').hidden=!S.loaded&&!S.err;for(const k of['add','run','link','crew'])$(k).hidden=!S.loaded;$('undo').hidden=!S.undo;
+  $('fresh').textContent=S.loaded?(S.err||'Changes save right away and show on the crews’ links. Up to date as of '+new Date(S.at).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+'.'):'';
+}
+function take(d){
+  S.raw={};for(const x of d.rows)S.raw[x[0]]=x;S.rows=parse(d.rows);
+  S.crews=d.crews.filter(x=>x[0]&&x[1]).map(x=>({name:x[0],code:x[1]}));
+  S.clients=d.clients.filter(x=>x[0]&&!/^no$/i.test(x[2]||'')).map(x=>({name:x[0],address:x[1]||''})).sort(byName);
+  S.people=d.people.filter(x=>x[1]).map(x=>({name:x[1].replace(/^(LS|M)\s*-\s*/,'').trim(),land:x[0]==='Landscape',drv:/^y/i.test(x[2]||'')}));
+  S.places=d.places.filter(x=>x[1]).map(x=>({type:x[0],name:x[1],address:x[2]&&x[2]!==x[1]?x[2]:x[0]==='Nursery'?'Nursery':''}));
+  S.trucks=d.trucks.map(x=>x[0]).filter(Boolean).concat('Ram 1500 - 2026','Ram 1500 - 2019','Chevy 1500','Frontier','Tundra');S.trailers=d.trucks.map(x=>x[1]).filter(t=>t&&t!=='No trailer');
+  S.loaded=true;S.err='';S.at=Date.now();
+}
+async function pull(say){
+  if(S.busy)return;S.busy=true;$('fresh').textContent='Getting the latest schedule…';
+  try{take(await call('landLoad'));if(say)toast('Refreshed')}catch(e){S.err=e.message}
+  S.busy=false;draw();
+}
+/* ---- forms ---- */
+function open_(h){$('body').innerHTML='<button class="x" data-close aria-label="Close">×</button>'+h;if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0}
+const err=m=>{const e=$('err');e.textContent=m;e.hidden=!m;if(m)e.scrollIntoView({block:'nearest'})};
+function jobForm(r){
+  form=r?{...r,edit:true}:{id:'',t:S.day,crew:S.crew,client:'',address:'',work:'',materials:'',equipment:'',people:S.crew,truck:dayTruck(S.crew,S.day)};
+  form.who=form.people.split(',').map(s=>s.trim()).filter(Boolean);form.daily={};form.shown=new Set();
+  open_(`<h2 id="dt">${r?'Edit '+long(r.t):'Add a job'}</h2><form id="f" novalidate>
+  ${pickBox('client','Client',form.client)}
+  <label>Job site address<input id="address" autocomplete="off" maxlength="200" value="${esc(form.address)}"></label>
+  ${crewBox(form.crew)}
+  ${r?`<label>Day<input id="d1" type="date" value="${iso(r.t)}"></label><label>Work to do that day<textarea id="work">${esc(r.work)}</textarea></label>`:
+  `<div class="two"><label>First day<input id="d1" type="date" value="${iso(form.t)}"></label><label>Last day<input id="d2" type="date" value="${iso(form.t)}"></label></div>
+  <div class="pick"><button type="button" class="btn" id="sat" aria-pressed="${dow(form.t)===6}">Work Saturdays</button></div>`}
+  ${truckBox(form.truck)}
+  ${r?`<label>Materials and plants to bring<textarea id="materials">${esc(r.materials)}</textarea></label>
+  <label>Tools, equipment and rentals<textarea id="equipment">${esc(r.equipment)}</textarea></label>`:''}
+  <p class="lab" id="wl">Who is on the crew</p><div class="pick" id="who" role="group" aria-labelledby="wl"></div>
+  ${r?'':'<p class="hint">The truck, trailer and crew go on every day of the job. Change a day’s crew afterward with Edit this day.</p><h3 class="dh">Each day</h3><div id="daily"></div>'}
+  <p class="err" id="err" role="alert" hidden></p>
+  <div class="acts"><button class="btn main">Save</button>${r?'<button type="button" class="btn bad" id="del">Remove this day</button>':''}</div></form>`);
+  form.sat=dow(form.t)===6;drawWho();if(!r)drawDaily();
+}
+function drawWho(){const n=[...new Set([...form.who,...S.people.filter(p=>p.land).map(p=>p.name)])];$('who').innerHTML=n.map(p=>`<button type="button" class="btn" data-who="${esc(p)}" aria-pressed="${form.who.includes(p)}">${esc(p)}</button>`).join('')}
+function span(){const a=$('d1').value,b=$('d2').value;if(!a||!b)return[];const o=[];for(let t=uniso(a);t<=uniso(b)&&o.length<61;t+=DAY)if(dow(t)>0&&(dow(t)<6||form.sat))o.push(t);return o}
+function drawDaily(){const L=span();$('daily').innerHTML=!L.length?'<p class="hint">Pick a last day on or after the first day. Sundays are skipped, and Saturdays too unless you turn on Work Saturdays.</p>':L.length>60?'<p class="hint">That is more than 60 days. Pick a closer last day.</p>':L.map((t,i)=>{const d=form.daily[t]||{},box=(k,l)=>`<label>${l}<textarea data-t="${t}" data-k="${k}">${esc(d[k])}</textarea></label>`;return`<details data-d="${t}" ${!i||form.shown.has(t)?'open':''}><summary>${long(t)}</summary>${i?`<button type="button" class="btn" data-same="${t}">Same as ${long(L[i-1])}</button>`:''}${box('work','Work to do')}${box('materials','Materials and plants to bring')}${box('equipment','Tools, equipment and rentals')}</details>`}).join('')}
+const flat=t=>t.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+/* The whole list opens on a tap; typing narrows it by any word. Boxes with data-list use this. */
+const RUNS={'Pickup':{list:['Vendor','Nursery'],where:'Vendor or nursery',what:'What to pick up',eg:'20 bags of mulch'},'Drop-off':{sites:1,where:'Where to',what:'What to drop off',eg:'2 pallets of stone'},'Dump':{list:['Dump site'],where:'Dump site',what:'What to dump',eg:'1 trailer of brush'},
+'Rental pickup':{list:['Rental company'],where:'Rental company',what:'What to pick up',eg:'Mini excavator',rent:1},'Rental return':{list:['Rental company'],where:'Rental company',what:'What to return',eg:'Skid steer, full of fuel',rent:1}};
+/* A run is saved like a job, with its kind in front of the place: "Pickup: Horizon Distributors". */
+function asRun(r){
+  const m=/^(Pickup|Drop-off|Dump|Rental pickup|Rental return): (.+)$/.exec(r.client);if(!m)return null;
+  const L=r.work.split('\n'),job=/^For (.+)$/.exec(L[0])?.[1]||'';return{kind:m[1],place:m[2],job,notes:L.slice(job?1:0).join('\n'),items:RUNS[m[1]].rent?r.equipment:r.materials};
+}
+const source=id=>id!=='where'?S.clients:RUNS[form.kind].sites?[{name:'Yard',address:''},...S.clients]:S.places.filter(p=>RUNS[form.kind].list.includes(p.type)).sort(byName);
+function drawMatch(id,all){
+  const q=all?'':flat($(id).value),w=q.split(' '),src=source(id),m=src.filter(c=>{const n=flat(c.name+' '+c.address);return w.every(x=>n.includes(x))}),b=$(id+'M');
+  b.hidden=false;b.scrollTop=0;b.innerHTML=!src.length?'<p>The list didn’t load. Close this and tap Refresh.</p>':m.map(c=>`<button type="button" data-pick="${esc(c.name)}" data-for="${id}">${esc(c.name)}<small>${esc(c.address)}</small></button>`).join('')||'<p>Not on your list. You can still use this name.</p>';
+}
+const setAddr=(id,c)=>{const a=$('address');if(a&&(id==='client'||id==='where'))a.value=id==='where'&&!RUNS[form.kind].sites?'':c.address};
+function closeMatch(){
+  for(const b of $('body').querySelectorAll('.match')){if(b.hidden)continue;b.hidden=true;const id=b.id.slice(0,-1),c=source(id).find(x=>flat(x.name)===flat($(id).value));if(c){$(id).value=c.name;if($('address')&&!$('address').value.trim())setAddr(id,c)}}
+}
+document.addEventListener('focusin',e=>{const t=e.target;if(!t.matches('input,select,textarea'))return;closeMatch();if('list'in t.dataset)drawMatch(t.id,source(t.id).some(c=>c.name===t.value))});
+const pickBox=(id,label,v)=>`<label>${label}<input id="${id}" data-list autocomplete="off" maxlength="120" placeholder="Tap to pick, or type to search" value="${esc(v)}"></label><div class="match" id="${id}M" hidden></div>`;
+/* The trailer is saved next to the truck: "3500 - 1 + Dump trailer". */
+const truckBox=v=>{const[a,b='']=v.split(' + '),o=(l,x)=>[...new Set([...l,x])].filter(Boolean).map(t=>`<option value="${esc(t)}" ${t===x?'selected':''}>${esc(t)}</option>`).join('');return`<div class="two"><label>Truck<select id="truck"><option value="">Pick a truck</option>${o(S.trucks,a)}</select></label><label>Trailer<select id="trailer"><option value="">No trailer</option>${o(S.trailers,b)}</select></label></div><p class="hint">Set it once. It goes on all of this crew’s stops that day.</p>`};
+/* A crew keeps one truck and trailer all day. New stops start with it, and changing it on one stop changes the rest of that day. */
+const dayTruck=(crew,t)=>S.rows.find(r=>r.crew===crew&&r.t===t&&r.truck)?.truck||'';
+function refillTruck(){if(form.touched||form.edit||!$('d1').value)return;const[a,b='']=dayTruck($('crewsel').value,uniso($('d1').value)).split(' + ');$('truck').value=a;$('trailer').value=b}
+function syncTruck(crew,days,val,mine){return!form.touched||!val?[]:S.rows.filter(x=>x.crew===crew&&days.includes(x.t)&&!mine.includes(x.id)&&x.truck!==val).map(x=>[x.id,cells({...x,truck:val})])}
+const truckVal=()=>[$('truck').value,$('trailer').value].filter(Boolean).join(' + ');
+const crewBox=v=>`<label>Crew<select id="crewsel">${S.crews.map(c=>`<option ${c.name===v?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>`;
+function runForm(r){
+  const x=r?asRun(r):{kind:'Pickup',place:'',job:'',notes:'',items:''};
+  form={...x,run:true,edit:!!r,id:r?.id||'',job_:r?.job||'',people:r?.people||'',crew0:r?.crew||''};
+  open_(`<h2 id="dt">${r?'Edit run':'Add a run'}</h2><form id="f" novalidate>${crewBox(r?.crew||S.crew)}
+  <label>Day<input id="d1" type="date" value="${iso(r?.t||S.day)}"></label>
+  <label>What kind of run?<select id="kind">${Object.keys(RUNS).map(k=>`<option ${k===form.kind?'selected':''}>${k}</option>`).join('')}</select></label><div id="rk"></div>
+  ${truckBox(r?r.truck:dayTruck(S.crew,S.day))}<label>Notes (optional)<textarea id="notes" placeholder="Be there by 9, ask for Mike">${esc(x.notes)}</textarea></label>
+  <p class="err" id="err" role="alert" hidden></p><div class="acts"><button class="btn main">Save</button>${r?'<button type="button" class="btn bad" id="del">Remove this run</button>':''}</div></form>`);
+  drawKind({where:x.place,forjob:x.job,items:x.items,address:r?.address||''});
+}
+function drawKind(v){
+  const k=RUNS[form.kind];
+  $('rk').innerHTML=pickBox('where',k.where,v.where)+`<label>Address (optional)<input id="address" autocomplete="off" maxlength="200" value="${esc(v.address)}"></label><label>${k.what}<textarea id="items" class="${k.rent?'eq':'mat'}" placeholder="${k.eg}">${esc(v.items)}</textarea></label><p class="hint">Put each item on its own line.</p>`+(k.sites?'':pickBox('forjob','Which job is it for? (optional)',v.forjob));
+}
+function saveRun(){
+  const v=i=>$(i)?.value.trim()||'',k=RUNS[form.kind],job=v('forjob');
+  if(!v('d1'))return err('Pick a day.');const t=uniso(v('d1'));if(dow(t)===0)return err('Pick a day from Monday to Saturday.');
+  if(!v('where'))return err(k.sites?'Pick where it’s going.':'Pick the '+k.where.toLowerCase()+'.');if(!v('items'))return err('Add '+k.what.toLowerCase()+'.');
+  const crew=$('crewsel').value,id=form.id||newId(),row=cells({id,t,crew,client:form.kind+': '+v('where'),address:v('address'),work:[job&&'For '+job,v('notes')].filter(Boolean).join('\n'),materials:k.rent?'':v('items'),equipment:k.rent?v('items'):'',people:form.crew0===crew&&form.people||crew,job:form.job_||id,truck:truckVal()});
+  write([[id,row],...syncTruck(crew,[t],truckVal(),[id])],{day:t,crew},form.edit?'Saved':'Run added');
+}
+/* ops are [id, the new row or null]. All of them are saved together or not at all, and only if nobody changed those rows in the meantime. */
+async function write(ops,go,ok,undoing){
+  if(S.busy)return;S.busy=true;const b=$('dlg').open&&$('body').querySelector('form .btn.main'),was=b&&b.textContent;if($('err'))err('');if(b){b.disabled=true;b.textContent='Saving…'}
+  const back=ops.map(([id])=>[id,S.raw[id]||null]);
+  try{
+    take(await call('landSave',{ops:ops.map(([id,now])=>({id,was:S.raw[id]?JSON.stringify(S.raw[id]):'',now}))}));
+    if(go)Object.assign(S,go);S.undo=undoing?null:back;if($('dlg').open)$('dlg').close();draw();toast(ok);
+  }catch(e){
+    let m='Not saved. '+e.message;
+    /* With no answer, the change may or may not have been saved, so look before anyone tries again. */
+    if(e.net)m='No answer came back, so this may not have saved. Close this, tap Refresh and check before you try again.';
+    else try{take(await call('landLoad'));draw()}catch(x){}
+    if($('dlg').open&&$('err'))err(m);else toast(m);if(undoing&&!e.net){S.undo=null;draw()}
+  }finally{S.busy=false;if(b&&b.isConnected){b.disabled=false;b.textContent=was}}
+}
+function submit(){
+  if(form.run)return saveRun();
+  const v=i=>$(i).value.trim(),b={crew:$('crewsel').value,client:v('client'),address:v('address'),people:form.who.join(', '),truck:truckVal()};
+  if(!b.client)return err('Type the client’s name.');
+  if(form.edit){
+    if(!$('d1').value)return err('Pick a day.');const t=uniso($('d1').value);if(dow(t)===0)return err('Pick a day from Monday to Saturday.');
+    return write([[form.id,cells({...b,id:form.id,job:form.job,t,work:v('work'),materials:v('materials'),equipment:v('equipment')})],...syncTruck(b.crew,[t],b.truck,[form.id])],{day:t,crew:b.crew},'Saved');
+  }
+  const L=span();if(!L.length||L.length>60)return err('Check the first and last day.');
+  const job=newId(),out=L.map((t,i)=>cells({...b,truck:form.touched?b.truck:dayTruck(b.crew,t)||b.truck,id:job+'-'+(i+1),job,t,...Object.fromEntries(['work','materials','equipment'].map(k=>[k,(form.daily[t]?.[k]||'').trim()]))}));
+  write([...out.map(x=>[x[0],x]),...syncTruck(b.crew,L,b.truck,out.map(x=>x[0]))],{day:L[0],crew:b.crew},out.length===1?'Job added':out.length+' days added');
+}
+document.addEventListener('change',e=>{const f=e.target.id;if(f==='truck'||f==='trailer')form.touched=true;else if(f==='crewsel'||f==='d1')refillTruck();if(f==='kind'){const g=i=>$(i)?.value||'',v={where:'',address:'',items:g('items'),forjob:g('forjob')};form.kind=e.target.value;drawKind(v)}});
+document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='f')submit();else if(e.target.id==='cf')addCrew()});
+document.addEventListener('input',e=>{const x=e.target;if('list'in x.dataset)drawMatch(x.id);else if(x.dataset.t)(form.daily[x.dataset.t]??={})[x.dataset.k]=x.value;else if((x.id==='d1'||x.id==='d2')&&!form?.edit&&!form?.run&&$('d2')){if(x.id==='d1'&&x.value>$('d2').value)$('d2').value=x.value;drawDaily()}});
+async function addCrew(){
+  const name=$('cn').value.trim();if(!name)return err('Type the crew’s name.');if(S.busy)return;S.busy=true;err('');
+  try{take(await call('addCrew',{name}));S.crew=name;$('dlg').close();draw();toast('Crew added')}catch(e){err('Not saved. '+e.message)}finally{S.busy=false}
+}
+document.addEventListener('click',e=>{
+  if(e.target===$('dlg')){if(!S.busy)$('dlg').close();return}const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if('close'in d){if(!S.busy)$('dlg').close()}else if(d.crew){S.crew=S.crews[+d.crew].name;draw()}else if(d.day){S.day=+d.day;draw()}
+  else if(d.edit){const r=S.rows.find(x=>x.id===d.edit);if(r)(asRun(r)?runForm:jobForm)(r)}
+  else if(d.pick){const id=d.for,c=source(id).find(x=>x.name===d.pick);$(id).value=c.name;setAddr(id,c);$(id+'M').hidden=true;$(id).blur()}
+  else if(d.who){form.who=form.who.includes(d.who)?form.who.filter(w=>w!==d.who):[...form.who,d.who];drawWho()}
+  else if(d.same){const L=span(),i=L.indexOf(+d.same);form.daily[d.same]={...form.daily[L[i-1]]};form.shown.add(+d.same);drawDaily()}
+  else if(b.id==='sat'){form.sat=!form.sat;b.setAttribute('aria-pressed',form.sat);drawDaily()}
+  else if(b.id==='prev'||b.id==='next'){S.day+=(b.id==='next'?7:-7)*DAY;draw()}else if(b.id==='now'){S.day=first();draw()}
+  else if(b.id==='add')S.crews.length?jobForm():toast('Add a crew first.');
+  else if(b.id==='run')S.crews.length?runForm():toast('Add a crew first.');
+  else if(b.id==='again')pull(true);
+  else if(b.id==='undo'){if(S.undo)write(S.undo,null,'Change undone',true)}
+  else if(b.id==='del'){if(!d.sure){d.sure=1;b.textContent='Tap again to remove';return}write([[form.id,null]],null,form.run?'Run removed':'Day removed')}
+  else if(b.id==='link'){const c=S.crews.find(c=>c.name===S.crew);if(c)open_(`<h2 id="dt">${esc(c.name)}’s link</h2><p>Text this to the crew once. It always shows today and the next 7 days. No login needed, so anyone with the link can see it.</p><label>Link<input id="u" readonly value="${esc(linkFor(c))}"></label><div class="acts"><button class="btn main" id="copy">Copy link</button></div>`)}
+  else if(b.id==='copy'){const u=$('u');u.select();navigator.clipboard?.writeText(u.value).then(()=>toast('Link copied'),()=>toast('Press and hold the link to copy it'))}
+  else if(b.id==='crew'){const n=S.people.filter(p=>p.land&&p.drv&&!S.crews.some(c=>c.name===p.name));open_(`<h2 id="dt">Add a crew</h2><form id="cf" novalidate><label>Crew name<input id="cn" maxlength="60" autocomplete="off"></label><div class="pick">${n.map(p=>`<button type="button" class="btn" data-cn="${esc(p.name)}">${esc(p.name)}</button>`).join('')}</div><p class="err" id="err" role="alert" hidden></p><div class="acts"><button class="btn main">Add crew</button></div></form>`)}
+  else if(d.cn)$('cn').value=d.cn;
+});
+document.addEventListener('toggle',e=>{const t=e.target.dataset?.d;if(t&&form?.shown)form.shown[e.target.open?'add':'delete'](+t)},true);
+$('dlg').addEventListener('cancel',e=>{if(S.busy)e.preventDefault()});
+S.codes=codes();$('home').href='schedules.html'+location.hash.replace(/&?v=[a-z]*/,'');
+draw();if(S.codes.length)pull();else{S.err='This link isn’t complete. Open the full office link once, then come back.';draw()}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.loaded&&!$('dlg').open&&Date.now()-S.at>12e4)pull()});
+}
+</script>
+</body>
+</html>
