@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Office">
+<title>Office</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--ink:#16201a;--mute:#56655b;--line:#dbe2dc;--soft:#eef4ee;--go:#1f4a2f;--warn:#a3261a}
+@media(prefers-color-scheme:dark){:root{--bg:#101a14;--ink:#eaf1eb;--mute:#a3b5a8;--line:#2b3a30;--soft:#1a2920;--go:#8fd6a5;--warn:#ff9d90}}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 Barlow,system-ui,sans-serif;overflow-x:clip}
+.in{max-width:720px;margin:0 auto;padding-inline:14px}
+h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+button{font:600 16px Barlow,sans-serif;color:inherit;border:0;background:none;min-height:42px;border-radius:8px;cursor:pointer;padding:0 6px}
+:focus-visible{outline:3px solid #e8772e;outline-offset:2px}
+header{background:#1f4a2f;color:#fff;padding-block:10px;position:sticky;top:0;z-index:1}
+.top{display:flex;align-items:center;gap:10px}.top button{display:flex;align-items:center;gap:4px;background:#ffffff1f;padding:0 12px 0 8px;flex:none}.top svg{width:18px;height:18px}.top b{font-size:17px;font-weight:600}
+#home{display:grid;gap:12px;padding-block:18px}#home h1{font-size:34px;margin:4px 0 4px}
+#home a{display:block;padding:18px 16px;border-radius:12px;background:#1f4a2f;color:#fff;text-decoration:none}#home a b{display:block;font:700 28px/1.1 "Barlow Condensed",sans-serif}#home a span{display:block;margin-top:3px;color:#d5e6da;font-size:16px}
+#home a.bill{background:#e8772e;color:#1d0f04}#home a.bill span{color:#3a1c05}
+@media(min-width:620px){#home{grid-template-columns:1fr 1fr}#home h1{grid-column:1/-1}}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:8px;padding-top:12px}#list>.msg{grid-column:1/-1}
+.box{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;width:100%;height:100%;text-align:left;background:var(--soft);border-radius:10px;padding:10px 12px;font-weight:400}.box h2{font-size:22px;color:var(--go);margin-bottom:4px}
+.box span{display:grid;grid-template-columns:18px 1fr;gap:4px;padding:3px 0;font-size:15px;line-height:1.25;overflow-wrap:anywhere}.box i{font-style:normal;color:var(--mute)}.box .msg{padding:2px 0;display:block;font-size:15px}
+dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:720px;max-height:88dvh;border-radius:16px 16px 0 0;background:var(--bg);color:var(--ink);overflow-y:auto}dialog::backdrop{background:#0009}html:has(dialog[open]){overflow:hidden}
+.dh{position:sticky;top:0;background:var(--bg);display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px;border-bottom:3px solid var(--go)}.dh h2{font-size:28px}.dh p{margin:2px 0 0;color:var(--mute);font-size:15px}.dh button{background:var(--soft);padding:0 16px}dialog ol{padding:0 14px 28px}
+.when{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}.when h1{font-size:26px}.when div{display:flex;gap:4px;flex:none}.when button{width:42px;background:#ffffff1f}.when svg{width:20px;height:20px;display:block;margin:auto}.when button:disabled{opacity:.35}
+.days{display:grid;grid-template-columns:repeat(7,1fr);margin-top:4px}.days button{font-size:13px;font-weight:500;color:#d5e6da;border-bottom:3px solid transparent;border-radius:0;line-height:1.15;padding:2px 0 4px}.days b{display:block;font:700 19px "Barlow Condensed",sans-serif;color:#fff}.days [aria-pressed=true]{border-color:#e8772e}
+section{padding-top:20px}section>h2{font-size:26px;display:flex;justify-content:space-between;gap:10px;align-items:baseline;border-bottom:3px solid var(--go);padding-bottom:6px}h2 span{font:500 15px Barlow,sans-serif;color:var(--mute);flex:none}
+ol{list-style:none;margin:0;padding:0}li{display:grid;grid-template-columns:28px 1fr auto;gap:8px;padding:12px 0;border-bottom:1px solid var(--line)}
+li>b{font:700 26px/1 "Barlow Condensed",sans-serif;color:var(--go)}strong{display:block;font-weight:600;font-size:18px;line-height:1.25}
+li p{margin:2px 0 0;color:var(--mute);font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}li p.w{color:var(--ink);font-size:16px}
+a.map{align-self:start;display:inline-flex;align-items:center;min-height:42px;padding:0 14px;border-radius:8px;background:var(--soft);color:var(--ink);font-weight:600;font-size:16px;text-decoration:none}
+.msg{color:var(--mute);margin:0;padding:12px 0}.bad{color:var(--warn);font-weight:600}
+footer{padding-block:28px 40px;color:var(--mute);font-size:15px}footer a{color:inherit;font-weight:600;display:inline-block;padding:8px 0;margin-right:16px}footer button{background:var(--soft);color:var(--ink);padding:0 16px}
+</style>
+</head>
+<body>
+<nav class="in" id="home"><h1>What do you want to open?</h1>
+<a class="bill" href="https://claude.ai/artifact/6LHwjEy3aHiyLv9Z41VHTe"><b>Billing review</b><span>Check and approve visits. Opens in Claude.</span></a>
+<a data-v="maintenance"><b>Maintenance schedule</b><span>See the next 7 days, no login needed</span></a>
+<a class="bill" href="https://claude.ai/artifact/5mRtWUpmg1eYomjrEQTEpo"><b>Maintenance master schedule</b><span>Plan weeks ahead and make changes. Opens in Claude.</span></a>
+<a data-v="landscape"><b>Landscape schedule</b><span>See the next 7 days, no login needed</span></a></nav>
+<div id="sched" hidden><header><div class="in">
+<div class="top"><button id="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Menu</button><b id="name"></b></div>
+<div class="when"><h1 id="title">Schedules</h1><div><button id="prev" aria-label="Previous day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 5l-7 7 7 7"/></svg></button><button id="next" aria-label="Next day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 5l7 7-7 7"/></svg></button></div></div>
+<div class="days" id="days"></div>
+</div></header>
+<main class="in"><div id="list"></div>
+<footer><p id="fresh" role="status" style="margin:0 0 10px"></p><button id="again">Refresh</button>
+<p style="margin:18px 0 0">Tap a crew for addresses, maps and job details. This page is for looking only. To change a schedule, open it in Claude:</p>
+<a id="chm" href="https://claude.ai/artifact/5mRtWUpmg1eYomjrEQTEpo">Open the master schedule</a><a id="chl" href="https://claude.ai/artifact/CACtch17arvetZdFJhCmqT">Change landscape</a></footer></main></div>
+<dialog id="dlg" aria-labelledby="dt"><div class="dh"><div><h2 id="dt"></h2><p id="dd"></p></div><button id="shut">Close</button></div><ol id="dl"></ol></dialog>
+<script>
+(function(){
+/* The private crew codes are in the part of the link after the #. They are never in this file, because anyone can read it. */
+var API='https://script.google.com/macros/s/AKfycby5NDWarDzGNzrQLLgj7qQ_bnVxR_XiSXjORTbz8MaWZq0EGtX7RlWgU4aZRJ4tiukH4Q/exec';
+var $=function(i){return document.getElementById(i)},esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return'&#'+c.charCodeAt(0)+';'})};
+var read=function(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},put=function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+var KEY='officeSchedules.',NAME={maintenance:'Maintenance schedule',landscape:'Landscape schedule'},S={tab:'',day:'',codes:[],got:{},at:0,run:0};
+function ymd(n){var d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+(n||0));return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)}
+function date(s){var p=s.split('-').map(Number);return new Date(p[0],p[1]-1,p[2])}
+function fmt(s,o){return date(s).toLocaleDateString('en-US',o)}
+function link(){
+  var out=[],q=new URLSearchParams(location.hash.slice(1));
+  [['m','maintenance'],['l','landscape']].forEach(function(x){(q.get(x[0])||'').split(',').forEach(function(c){if(/^[a-z0-9-]{8,60}$/i.test(c))out.push({code:c,kind:x[1]})})});
+  if(out.length)put(KEY+'codes',out);else out=read(KEY+'codes')||[];return out;
+}
+/* Each schedule has its own address, ending in v=maintenance and so on, so each can be saved by itself. */
+function view(){var v=new URLSearchParams(location.hash.slice(1)).get('v');S.tab=NAME[v]?v:''}
+function to(v){var m=[],l=[];S.codes.forEach(function(c){(c.kind==='landscape'?l:m).push(c.code)});return'#'+[m.length?'m='+m.join(','):'',l.length?'l='+l.join(','):'',v?'v='+v:''].filter(Boolean).join('&')}
+function map(j){var u=/^(Pickup|Drop-off|Dump|Rental pickup|Rental return): (.+)$/.exec(j.client),q=j.address||(u&&u[2]!=='Yard'?u[2].replace(/^HD /,'Home Depot ')+', Austin TX':'');return q?'<a class="map" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q)+'">Map</a>':'<span></span>'}
+function stop(j,i){
+  var p=function(l,v,w){v=String(v||'').trim();return v?'<p'+(w?' class="w"':'')+'>'+(l?l+': ':'')+esc(l?v.replace(/\n+/g,', '):v)+'</p>':''};
+  return '<li><b>'+(i+1)+'</b><div><strong>'+esc(j.client)+'</strong>'+p('',j.address)+p('',j.work,1)+p('Crew',j.people)+p('Truck',j.truck)+p('Bring',j.materials)+p('Tools',j.equipment)+'</div>'+map(j)+'</li>';
+}
+function draw(){
+  var t=ymd();if(!S.day||S.day<t||S.day>ymd(6))S.day=t;
+  $('home').hidden=!!S.tab;$('sched').hidden=!S.tab;document.title=NAME[S.tab]||'Office';
+  [].forEach.call(document.querySelectorAll('#home [data-v]'),function(a){a.href=to(a.dataset.v)});
+  if(!S.tab)return;$('name').textContent=NAME[S.tab];$('chm').hidden=S.tab==='landscape';$('chl').hidden=S.tab==='maintenance';
+  $('title').textContent=(S.day===t?'Today, ':S.day===ymd(1)?'Tomorrow, ':fmt(S.day,{weekday:'long'})+', ')+fmt(S.day,{month:'short',day:'numeric'});
+  $('days').innerHTML=[0,1,2,3,4,5,6].map(function(n){var d=ymd(n);return '<button data-day="'+d+'" aria-pressed="'+(d===S.day)+'" aria-label="'+fmt(d,{weekday:'long',month:'long',day:'numeric'})+'">'+fmt(d,{weekday:'short'})+'<b>'+date(d).getDate()+'</b></button>'}).join('');
+  $('prev').disabled=S.day===t;$('next').disabled=S.day===ymd(6);
+  if(!S.codes.length){$('list').innerHTML='<p class="msg">This link isn’t complete. Open the full link you saved.</p>';return}
+  $('list').innerHTML=S.codes.filter(function(c){return c.kind===S.tab}).map(function(c){
+    var g=S.got[c.code]||{},d=g.data,jobs=d?d.jobs.filter(function(j){return j.date===S.day}):[],name=d?d.crew:c.code.split('-')[0];
+    return '<button class="box" data-crew="'+esc(c.code)+'"><h2>'+esc(name)+'</h2>'+(g.err?'<span class="msg bad">'+esc(g.err)+'</span>':'')+(d?(jobs.length?jobs.map(function(j,i){return'<span><i>'+(i+1)+'.</i>'+esc(j.client)+'</span>'}).join(''):'<span class="msg">Nothing scheduled</span>'):g.err?'':'<span class="msg">Loading…</span>')+'</button>';
+  }).join('');
+}
+function load(){
+  var run=++S.run,left=S.codes.length,bad=0;S.at=Date.now();draw();if(!left)return;$('fresh').textContent='Getting the latest schedules…';
+  S.codes.forEach(function(c){
+    var done=function(d,e){
+      if(run!==S.run)return;var old=S.got[c.code]||{};
+      if(d){S.got[c.code]={data:d};put(KEY+c.code,d)}else{bad++;S.got[c.code]={data:e?null:old.data||read(KEY+c.code),err:e||'Couldn’t get the latest. This may be out of date.'}}
+      left--;draw();if(!left)$('fresh').textContent=bad?'Some crews didn’t load. Check your signal and tap Refresh.':'Up to date as of '+new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+'. Shows the next 7 days.';
+    };
+    fetch(API+'?action=crew&code='+encodeURIComponent(c.code)+'&t='+Date.now(),{credentials:'omit',redirect:'follow'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(r){if(r.ok)done(r.data);else done(null,r.error||'This crew’s link has been turned off.')},function(){done()});
+  });
+}
+document.addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b)return;
+  if(b.dataset.crew){
+    var g=S.got[b.dataset.crew],js=g&&g.data?g.data.jobs.filter(function(j){return j.date===S.day}):[];if(!js.length)return;
+    $('dt').textContent=g.data.crew;$('dd').textContent=fmt(S.day,{weekday:'long',month:'long',day:'numeric'});$('dl').innerHTML=js.map(stop).join('');$('dlg').showModal();$('dlg').scrollTop=0;
+  }
+  else if(b.id==='shut')$('dlg').close();
+  else if(b.id==='menu')location.hash=to('');
+  else if(b.dataset.day){S.day=b.dataset.day;draw()}
+  else if(b.id==='prev'||b.id==='next'){var d=date(S.day);d.setHours(12);d.setDate(d.getDate()+(b.id==='next'?1:-1));S.day=new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);draw()}
+  else if(b.id==='again')load();
+});
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&Date.now()-S.at>3e5)load()});
+$('dlg').addEventListener('click',function(e){if(e.target===$('dlg'))$('dlg').close()});
+addEventListener('hashchange',function(){var o=JSON.stringify(S.codes);S.codes=link();view();if($('dlg').open)$('dlg').close();scrollTo(0,0);if(o===JSON.stringify(S.codes))draw();else load()});
+S.codes=link();view();load();
+})();
+</script>
+</body>
+</html>
