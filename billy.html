@@ -91,7 +91,7 @@ summary{font:700 22px/1.1 "Barlow Condensed",sans-serif;cursor:pointer;min-heigh
 </style>
 </head>
 <body>
-<header><h1>Billy’s End-of-Day Report</h1><p>Tap <b>Clock in</b> when you get to each stop and <b>Clock out</b> when you leave. Submit at the end of your day. Until then it is kept on this phone.</p></header>
+<header><h1>Billy’s End-of-Day Report</h1><p>Tap <b>Clock in</b> when you get to each stop and <b>Clock out</b> when you leave. Submit at the end of your day. The office can see how your day is going as you fill this in.</p></header>
 <main><div id="app"><div class="card loading">Loading clients…</div></div></main>
 <div class="bar"><div class="in"><p class="once">Submit once, at the end of your day.</p><button type="button" class="send" id="send" disabled>Submit report</button><div class="status" id="status" role="status"></div></div></div>
 <div class="sure" id="sure" role="dialog" aria-modal="true" aria-labelledby="sureT"><div><h2 id="sureT">Are you done for the day?</h2><p>Only submit at the end of the day. After you submit, you can’t add to this report.</p><button type="button" id="notyet">Not yet, keep adding</button><button type="button" id="yes">Yes, submit my day</button></div></div>
@@ -120,7 +120,38 @@ const crewCall=async report=>{
   if(!r.ok)throw new Error(r.error||'try again');return r.data};
 const newId=()=>'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const fresh=()=>({id:newId(),who:ME,trailer:'',workSent:false,date:today(),truck:get(KEY+'.truck')||'',stops:[stop('')],ok:[]});
-const save=()=>put(KEY,S);
+const save=()=>{put(KEY,S);liveSoon()};
+/* The office sees this report as it is filled in. The newest copy waits on this phone until it gets through, so a dead spot only delays it. None of this can stop the report itself. */
+const LIVE=KEY+'.live';let liveT=0,liveBusy=false,liveOff=false;
+function liveCopy(sent){
+  return{id:S.id,who:S.who,date:S.date,truck:S.truck,sent:!!sent,todo:sent?[]:problems(),stops:S.stops.filter(j=>!isBare(j)).map(j=>{const k=T[key(j)],w=j.kind==='work';return{
+    type:k?(k.subs&&!j.sub?k.n:typeName(j)):'',place:(k?.other&&j.place===OTHER?j.other||'':j.place).trim(),job:!w&&k?.job?j.client:'',start:j.start,end:j.end,typed:typedNote(j)?'yes':'',hours:stay(j)?fmt(stay(j)):'',
+    crew:j.crew.map(short).join(', '),work:w?j.work.join(', '):'',debris:w?j.debris.trim():'',mats:w?[+j.mulch>0?j.mulch+' bags of mulch':'',j.addmat.trim()].filter(Boolean).join(', '):'',
+    got:!k||w?'':k.lines?filled(j).map(l=>l.what.trim()+(l.client===STOCK?'':' for '+l.client)).join(', '):j.items.trim(),left:leaves(j)?j.items2.trim():'',notes:w?j.notes.trim():'',pics:j.pics.length?String(j.pics.length):''}})};
+}
+const isBare=j=>!j.kind&&!j.place&&!j.start&&!j.end;
+function liveSet(sent){
+  try{
+    if(!S||!S.who||!S.date)return;const o=get(LIVE)||{};
+    /* A page nobody has filled in yet says nothing, unless what was sent before has been undone. */
+    if(!sent&&blank()&&o.id!==S.id)return;
+    /* A submitted report still waiting for signal goes first. */
+    if(o.id&&o.id!==S.id&&!o.done&&!liveOff&&JSON.parse(o.want).sent)return;
+    const want=JSON.stringify(liveCopy(sent));if(want===o.want)return;
+    put(LIVE,{id:S.id,want,at:Math.max(Date.now(),(o.at||0)+1),done:false});
+  }catch(e){}
+}
+async function livePush(last){
+  const o=get(LIVE);if(liveOff||liveBusy&&!last||!o||o.done)return;liveBusy=true;
+  try{
+    const b=JSON.stringify({action:'live',arg:{...JSON.parse(o.want),at:o.at}}),q=await fetch(API,{method:'POST',credentials:'omit',redirect:'follow',keepalive:b.length<6e4,headers:{'Content-Type':'text/plain;charset=utf-8'},body:b}),r=await q.json();
+    if(r.ok){const n=get(LIVE);if(n&&n.at===o.at)put(LIVE,{...n,done:true})}else if(/Unknown request/.test(r.error))liveOff=true;
+  }catch(e){}finally{liveBusy=false}
+}
+/* Typing waits for a pause. A clock tap goes almost right away, before the phone is put down. */
+function liveSoon(fast){clearTimeout(liveT);liveT=setTimeout(()=>{liveSet();livePush()},fast?300:8000)}
+document.addEventListener('visibilitychange',()=>{if(!S||busy)return;clearTimeout(liveT);liveSet();livePush(document.hidden)});
+addEventListener('online',()=>livePush());setInterval(()=>{if(S&&!busy)liveSet();livePush()},60000);
 /* Punch clock. A tap saves this phone's time. Times typed by hand are allowed, and the office sees that they were typed. */
 function p2c(n){return String(n).padStart(2,'0')}
 function nowHM(){var d=new Date();return p2c(d.getHours())+':'+p2c(d.getMinutes())}
@@ -261,7 +292,7 @@ $('send').addEventListener('click',async()=>{
       S.workSent=true;save();
     }
     if(runs.length)await call('submitReport',{id:S.id,date:S.date,truck:tr+(S.trailer&&S.trailer!=='No trailer'?' + '+S.trailer:''),stops:runs.map(j=>{const drops=j.kind==='drop'||j.kind==='dump',a=T[j.kind].lines?gotOf(j):j.items.trim();return{type:typeName(j),where:(j.place===OTHER?j.other:j.place).trim(),job:T[j.kind].lines?jobOf(j):T[j.kind].job?j.client:j.place.trim(),start:j.start,end:j.end,got:drops||!gets(j)?'':a,left:[drops?a:leaves(j)?j.items2.trim():'',typedNote(j)].filter(Boolean).join('\n'),pics:j.pics.map(p=>p.u)}})});
-    const say2=(n,w)=>n?n+' '+w+(n===1?'':'s'):'';put(KEY+'.truck',tr);const late=S.date!==today();put(KEY+'.sent',S.date);busy=false;S=fresh();save();render();if(late)fillFromSchedule();$('doneMsg').textContent=[say2(jobs.length+runs.length,'stop')].join('')+' saved.';$('done').classList.add('on')}
+    const say2=(n,w)=>n?n+' '+w+(n===1?'':'s'):'';put(KEY+'.truck',tr);const late=S.date!==today();put(KEY+'.sent',S.date);clearTimeout(liveT);liveSet(true);livePush(true);busy=false;S=fresh();save();render();if(late)fillFromSchedule();$('doneMsg').textContent=[say2(jobs.length+runs.length,'stop')].join('')+' saved.';$('done').classList.add('on')}
   catch(e){busy=false;check();say((S.workSent?'Your job work is saved, but the runs didn’t go through: ':'Didn’t save: ')+e.message.replace(/\.$/,'')+'. '+(S.workSent?'Tap Submit again.':'Your entries are still here.'))}
 });
 $('again').addEventListener('click',()=>{$('done').classList.remove('on');scrollTo(0,0)});
@@ -269,7 +300,7 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||!S)return;const d=b.dataset;
   if(d.val!==undefined||d.own){const el=b.parentElement.previousElementSibling,v=d.val;el.blur();if(d.own)useTyped(el);else{hide(el);setPick(el.dataset.pick,el.dataset.i,v)}}
   else if(d.w||d.c){const l=S.stops[+d.i][d.w?'work':'crew'],v=d.w||d.c,at=l.indexOf(v);if(at<0){if(d.c&&l.length>=5)return;l.push(v)}else l.splice(at,1);b.setAttribute('aria-pressed',at<0);save();check()}
-  else if(d.clk)clockTap(d.clk,+d.i,S.stops),save();
+  else if(d.clk)clockTap(d.clk,+d.i,S.stops),save(),liveSoon(true);
   else if(d.aline){const l=S.stops[+d.i].lines;l.push({what:'',client:l[l.length-1].client});save();render();$('what'+d.i+'_'+(l.length-1)).focus()}
   else if(d.dline!==undefined){S.stops[+d.i].lines.splice(+d.dline,1);save();render()}
   else if(b.id==='addStop'){S.stops.push(stop(''));save();render();$('kind'+(S.stops.length-1)).focus()}
@@ -310,7 +341,7 @@ async function boot(){
     const o=get(KEY);S=o?.stops?.length?{...fresh(),...o,who:ME,stops:o.stops.map(j=>({...stop(''),...j}))}:fresh();
     S.stops.forEach((j,n)=>{if(j.kind==='pick'&&!filled(j).length&&j.items)j.lines=[{what:j.items.replace(/\s*\n+\s*/g,', '),client:j.client||STOCK}];j.typing=false});
     if(S.date<today()&&blank()){S.date=today();S.auto='';S.stops=[stop('')]}
-    render();fillFromSchedule();
+    render();fillFromSchedule();livePush();
   }catch(e){$('app').innerHTML='<div class="card loading">Couldn’t load the lists. Check your signal and reopen the page.</div>'}
 }
 boot();

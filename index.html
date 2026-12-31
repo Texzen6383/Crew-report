@@ -77,7 +77,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
 <body>
 <header>
   <h1>End-of-Day Crew Report</h1>
-  <p>Tap <b>Clock in</b> when you get to each job and <b>Clock out</b> when you leave. Submit at the end of your day. Until then it is kept on this phone.</p>
+  <p>Tap <b>Clock in</b> when you get to each job and <b>Clock out</b> when you leave. Submit at the end of your day. The office can see how your day is going as you fill this in.</p>
 </header>
 <main id="app"><div class="card loading">Loading names and clients…</div></main>
 
@@ -292,7 +292,42 @@ function clockTap(what,i,all){
 }
 /* A page left open overnight starts the new day by itself, unless something was filled in. */
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&S&&S.date<today()&&blank()&&navigator.onLine)location.reload()});
-function save(){store.set(KEY,JSON.stringify(S))}
+function save(){store.set(KEY,JSON.stringify(S));liveSoon()}
+/* The office sees this report as it is filled in. The newest copy waits on this phone until it gets through, so a dead spot only delays it. None of this can stop the report itself. */
+var LIVE_API='https://script.google.com/macros/s/AKfycby5NDWarDzGNzrQLLgj7qQ_bnVxR_XiSXjORTbz8MaWZq0EGtX7RlWgU4aZRJ4tiukH4Q/exec';
+var liveT=0,liveBusy=false,liveOff=false;
+function liveGet(){try{return JSON.parse(store.get(KEY+'.live')||'null')}catch(e){return null}}
+function liveCopy(sent){
+  var names=function(l){return l.filter(function(n){return n!==S.driver}).map(short).join(', ')};
+  return{id:S.id,who:S.driver,date:S.date,truck:[S.truck,isMaint()||S.trailer==='No trailer'?'':S.trailer].filter(Boolean).join(' + '),sent:!!sent,todo:sent?[]:problems(),
+    stops:S.jobs.filter(function(j){return clientText(j)||j.start||j.end}).map(function(j){var m=hrs(j)*people(j);return{
+      type:'Job site work',place:String(clientText(j)).trim(),start:j.start,end:j.end,typed:typedNote(j)?'yes':'',hours:m?fmt(m)+' man-hrs':'',crew:names(j.crew),work:j.work.join(', '),debris:isMaint()?String(j.debris).trim():'',
+      mats:isMaint()?[Number(j.mulch)>0?j.mulch+' bags of mulch':'',String(j.addmat).trim()].filter(Boolean).join(', '):j.materials.filter(function(x){return String(x.item).trim()}).map(function(x){return(x.qty?x.qty+' x ':'')+x.item}).join(', '),
+      notes:String(j.notes).trim()}})};
+}
+function liveSet(sent){
+  try{
+    if(!S||!S.driver||!S.date)return;var o=liveGet()||{};
+    /* A page nobody has filled in yet says nothing, unless what was sent before has been undone. */
+    if(!sent&&blank()&&(!S.id||o.id!==S.id))return;
+    /* A submitted report still waiting for signal goes first. */
+    if(o.id&&o.id!==S.id&&!o.done&&!liveOff&&JSON.parse(o.want).sent)return;
+    if(!S.id){S.id='r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);store.set(KEY,JSON.stringify(S))}
+    var want=JSON.stringify(liveCopy(sent));if(want===o.want)return;
+    store.set(KEY+'.live',JSON.stringify({id:S.id,want:want,at:Math.max(Date.now(),(o.at||0)+1),done:false}));
+  }catch(e){}
+}
+function livePush(now){
+  var o=liveGet();if(liveOff||(liveBusy&&!now)||!o||o.done)return;liveBusy=true;
+  var a=JSON.parse(o.want);a.at=o.at;var b=JSON.stringify({action:'live',arg:a});
+  fetch(LIVE_API,{method:'POST',credentials:'omit',redirect:'follow',keepalive:b.length<6e4,headers:{'Content-Type':'text/plain;charset=utf-8'},body:b}).then(function(r){return r.json()}).then(function(r){
+    if(r.ok){var n=liveGet();if(n&&n.at===o.at){n.done=true;store.set(KEY+'.live',JSON.stringify(n))}}else if(/Unknown request/.test(r.error))liveOff=true;
+  }).catch(function(){}).then(function(){liveBusy=false});
+}
+/* Typing waits for a pause. A clock tap goes almost right away, before the phone is put down. */
+function liveSoon(fast){clearTimeout(liveT);liveT=setTimeout(function(){if(!sending)liveSet();livePush()},fast?300:8000)}
+document.addEventListener('visibilitychange',function(){if(!S||sending)return;clearTimeout(liveT);liveSet();livePush(document.hidden)});
+window.addEventListener('online',function(){livePush()});setInterval(function(){if(S&&!sending)liveSet();livePush()},60000);
 
 function problems(){
   var p=[];
@@ -354,7 +389,7 @@ document.addEventListener('click',function(e){
     S.jobs.forEach(function(x){if(on)x.crew=x.crew.filter(function(y){return y!==n});else if(x.crew.indexOf(n)<0)x.crew.push(n)});
     render();return;
   }
-  if(b.dataset.clk&&j){clockTap(b.dataset.clk,+job.dataset.i,S.jobs);save();return}
+  if(b.dataset.clk&&j){clockTap(b.dataset.clk,+job.dataset.i,S.jobs);save();liveSoon(true);return}
   if(b.dataset.pick!==undefined&&j){pickClient(+job.dataset.i,b.dataset.pick);return}
   if(b.dataset.own!==undefined&&j){pickClient(+job.dataset.i,$('c'+job.dataset.i).value.trim(),true);return}
   if(b.dataset.w!==undefined&&j){var w=b.dataset.w,o=j.crew.indexOf(w)>=0;j.crew=o?j.crew.filter(function(x){return x!==w}):j.crew.concat(w);b.setAttribute('aria-pressed',String(!o));totals();return}
@@ -392,7 +427,7 @@ $('send').addEventListener('click',function(){
       sending=false;$('send').textContent='Submit report';
       $('doneMsg').textContent=(res&&res.jobs?res.jobs:r.jobs.length)+(r.jobs.length===1?' job':' jobs')+' added to the Crew Log.';
       $('done').classList.add('on');
-      var late=S.date!==today();store.set(KEY+'.sent',S.date);var keep=S;S=fresh(keep);S.jobs=[blankJob()];save();render();if(late)fillFromSchedule();
+      var late=S.date!==today();store.set(KEY+'.sent',S.date);clearTimeout(liveT);liveSet(true);livePush(true);var keep=S;S=fresh(keep);S.jobs=[blankJob()];save();render();if(late)fillFromSchedule();
     })
     .catch(function(err){
       sending=false;$('send').disabled=false;$('send').textContent='Submit report';
@@ -440,7 +475,7 @@ call('GET').then(function(l){store.set('crewLists',JSON.stringify(l));return l},
     var fillMat=function(){var arr=list().materials;dl.innerHTML=arr.map(function(m){return '<option value="'+esc(m)+'">'}).join('')};
     fillMat();
     var _render=render;render=function(){_render();fillMat()};
-    render();fillFromSchedule();
+    render();fillFromSchedule();livePush();
   })
   .catch(function(err){
     $('app').innerHTML='<div class="card loading">Couldn’t load the lists from the Crew Log. Check your signal and reload the page.</div>';
